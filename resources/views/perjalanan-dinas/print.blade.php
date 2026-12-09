@@ -38,11 +38,10 @@
     </style>
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
         <div class="no-print">
             @include('include.navbarSistem')
-            @include('include.sidebar')
         </div>
 
         <div class="content-wrapper">
@@ -169,7 +168,7 @@
                     <!-- Approval Actions (No Print) -->
                     <div class="row no-print mt-3">
                         <div class="col-md-6">
-                            @if (in_array(strtolower(Auth::user()->role->role_name), ['super admin', 'admin']) && $perjalanan->status == 'Pengajuan')
+                            @if (Auth::user()->role->isAdminPanelRole() && $perjalanan->status == 'Pengajuan')
                                 <div class="card card-warning">
                                     <div class="card-header">
                                         <h3 class="card-title">Persetujuan</h3>

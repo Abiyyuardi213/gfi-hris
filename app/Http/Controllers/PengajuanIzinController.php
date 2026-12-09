@@ -13,7 +13,7 @@ class PengajuanIzinController extends Controller
     public function index()
     {
         $user = Auth::user();
-        if ($user->role->role_name == 'Super Admin' || $user->role->role_name == 'Admin') { // Adjust role check based on strict string or ID
+        if ($user->role->isAdminPanelRole()) { // Adjust role check based on strict string or ID
             $izins = PengajuanIzin::with('pegawai')->orderBy('created_at', 'desc')->get();
         } else {
             // Pegawai only sees their own

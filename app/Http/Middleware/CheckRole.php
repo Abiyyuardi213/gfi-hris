@@ -28,7 +28,8 @@ class CheckRole
             $userRole = strtolower($user->role->role_name);
             $allowedRoles = array_map('strtolower', $roles);
 
-            if (in_array($userRole, $allowedRoles)) {
+            if (in_array($userRole, $allowedRoles)
+                || (in_array('admin', $allowedRoles, true) && $user->role->isAdminPanelRole())) {
                 return $next($request);
             }
         }

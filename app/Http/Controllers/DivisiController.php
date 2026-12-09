@@ -17,7 +17,7 @@ class DivisiController extends Controller
 
     public function create()
     {
-        return view('divisi.create');
+        return view(request()->ajax() ? 'divisi.create-form' : 'divisi.create');
     }
 
     public function store(Request $request)
@@ -32,6 +32,14 @@ class DivisiController extends Controller
 
         \App\Helpers\ActivityLogger::log('Create Divisi', 'Menambahkan divisi baru: ' . $divisi->nama_divisi);
 
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'Divisi berhasil ditambahkan.');
+
+            }
+            return response()->json(['message' => 'Divisi berhasil ditambahkan.'], 201);
+        }
+
         return redirect()
             ->route('divisi.index')
             ->with('success', 'Divisi berhasil ditambahkan.');
@@ -39,11 +47,17 @@ class DivisiController extends Controller
 
 
 
+    public function show($id)
+    {
+        $divisi = Divisi::findOrFail($id);
+        return view('divisi.detail-content', compact('divisi'));
+    }
+
     public function edit($id)
     {
         $divisi  = Divisi::findOrFail($id);
 
-        return view('divisi.edit', compact('divisi'));
+        return view(request()->ajax() ? 'divisi.edit-form' : 'divisi.edit', compact('divisi'));
     }
 
     public function update(Request $request, $id)
@@ -59,6 +73,14 @@ class DivisiController extends Controller
         $divisi->updateDivisi($request->all());
 
         \App\Helpers\ActivityLogger::log('Update Divisi', 'Memperbarui divisi: ' . $divisi->nama_divisi);
+
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'Divisi berhasil diperbarui.');
+
+            }
+            return response()->json(['message' => 'Divisi berhasil diperbarui.'], 200);
+        }
 
         return redirect()
             ->route('divisi.index')

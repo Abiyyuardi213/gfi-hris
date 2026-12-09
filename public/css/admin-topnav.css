@@ -1,0 +1,67 @@
+/* Shared shell for authenticated HRIS pages, following the Dropcore cashier navbar. */
+body.hris-admin-layout { background: #f4f6f9; }
+.hris-admin-layout .main-header,
+.hris-admin-layout .content-wrapper,
+.hris-admin-layout .main-footer { margin-left: 0 !important; }
+.hris-navbar { position: sticky; top: 0; z-index: 1035; min-height: 64px; padding: .5rem 0; }
+.hris-nav-container { padding: 0 24px; gap: 12px; }
+.hris-brand { display: flex; align-items: center; margin-right: 12px; padding: 0; }
+.hris-brand img { width: 112px; height: 40px; object-fit: contain; }
+.hris-menu { gap: 3px; }
+.hris-navbar .nav-link { height: auto; font-size: .9rem; white-space: nowrap; border-radius: 0; }
+.hris-navbar .hris-menu .nav-link { padding: .65rem .75rem; color: #d6e1ed; }
+.hris-navbar .hris-menu .nav-link:hover,
+.hris-navbar .hris-menu .nav-link:focus,
+.hris-navbar .hris-menu .nav-link.active { color: #fff; background: rgba(255,255,255,.13); text-decoration: none; }
+.hris-navbar .dropdown-menu { border: 1px solid #d2d6de; border-radius: 0; padding: 0; margin-top: 0; min-width: 220px; box-shadow: 0 2px 4px rgba(0, 0, 0, .15); max-height: min(70vh, 640px); overflow-y: auto; }
+.hris-navbar .dropdown-item { padding: .55rem .9rem; border-radius: 0; font-size: .875rem; color: #444; border-bottom: 1px solid #f4f4f4; }
+.hris-navbar .dropdown-item:last-child { border-bottom: 0; }
+.hris-navbar .dropdown-item:hover,
+.hris-navbar .dropdown-item:focus { background: #e1e3e9; color: #333; }
+.hris-navbar .dropdown-item i { width: 18px; text-align: center; }
+.hris-navbar .dropdown-item.active { background: #001f3f; color: #fff; font-weight: 600; }
+.hris-navbar .dropdown-header { border-radius: 0; padding: .55rem .9rem; background: #f9fafc; border-bottom: 1px solid #d2d6de; font-weight: 600; color: #444; }
+.hris-navbar .dropdown-divider { margin: 0; border-top: 1px solid #d2d6de; }
+.hris-account { flex-shrink: 0; gap: 8px; }
+.hris-account-toggle { display: flex; align-items: center; gap: 9px; color: #fff !important; }
+.hris-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #e7eef6; }
+.hris-avatar-placeholder { display: inline-flex; align-items: center; justify-content: center; color: #001f3f; }
+.hris-account-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.hris-account-name small { display: block; text-transform: uppercase; font-size: .65rem; letter-spacing: .06em; color: #b9cce0; }
+.hris-admin-layout .content-wrapper { background: #f4f6f9; padding: 8px 0 24px; min-height: calc(100vh - 122px) !important; }
+.hris-admin-layout .content-header { padding: 20px 0 16px; }
+.hris-admin-layout .content-header h1 { font-size: 1.6rem; font-weight: 700; }
+.hris-admin-layout .content-wrapper > .content-header > .container-fluid,
+.hris-admin-layout .content-wrapper > .content > .container-fluid { max-width: 1440px; margin: 0 auto; padding-left: 48px; padding-right: 48px; }
+.hris-admin-layout .card { border-radius: 8px; }
+.hris-admin-layout .main-footer { padding: 16px 48px; font-size: .85rem; }
+@media (max-width: 1199.98px) {
+    .hris-nav-container { flex-wrap: wrap; }
+    .hris-navbar .navbar-toggler { order: 2; }
+    .hris-navbar .hris-account { order: 1; margin-left: auto; }
+    .hris-navbar .navbar-collapse { order: 3; flex-basis: 100%; }
+    .hris-menu { padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); margin-top: 8px; max-height: 65vh; overflow-y: auto; }
+    .hris-navbar .hris-menu .nav-link { width: 100%; text-align: left; }
+    .hris-navbar .hris-menu .dropdown-menu { position: static; float: none; max-height: none; margin: 4px 0 8px; }
+}
+@media (max-width: 575.98px) {
+    .hris-nav-container { padding: 0 16px; gap: 8px; }
+    .hris-brand img { width: 90px; }
+    .hris-brand { margin-right: 0; }
+    .hris-account-name { display: none; }
+    .hris-account { gap: 0; }
+    .hris-navbar .hris-account .nav-link { padding-left: .4rem; padding-right: .4rem; }
+    .hris-navbar .hris-account .dropdown-menu { position: fixed; top: 64px; right: 12px; left: auto; max-width: calc(100vw - 24px); }
+    .hris-admin-layout .content-wrapper > .content-header > .container-fluid,
+    .hris-admin-layout .content-wrapper > .content > .container-fluid { padding-left: 16px; padding-right: 16px; }
+    .hris-admin-layout .content-header h1 { font-size: 1.35rem; }
+    .hris-admin-layout .main-footer { padding: 16px; }
+}
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .hris-account-name { display: none; }
+    .hris-nav-container { gap: 8px; }
+}
+@media print {
+    .hris-admin-layout .hris-navbar { display: none !important; }
+    .hris-admin-layout .content-wrapper { min-height: 0 !important; padding: 0; }
+}

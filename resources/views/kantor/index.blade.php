@@ -50,14 +50,34 @@
             color: #28a745;
         }
     </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css">
+    <style>
+        #kantorModal .select2-container { display: block; width: 100% !important; }
+        #kantorModal .select2-container--default .select2-selection--single {
+            height: calc(2.25rem + 2px);
+            border: 1px solid #ced4da;
+            border-radius: .25rem;
+        }
+        #kantorModal .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding: .375rem 2rem .375rem .75rem;
+            line-height: 1.5;
+            color: #495057;
+        }
+        #kantorModal .select2-container--default .select2-selection--single .select2-selection__arrow {
+            top: 0;
+            right: .375rem;
+            height: 100%;
+        }
+        #kantorModal .select2-container--focus .select2-selection--single,
+        #kantorModal .select2-container--open .select2-selection--single { border-color: #80bdff; }
+    </style>
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
 
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <!-- Header -->
             <div class="content-header">
@@ -76,9 +96,9 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Kantor</h3>
-                            <a href="{{ route('kantor.create') }}" class="btn btn-primary btn-sm ml-auto">
+                            <button type="button" class="btn btn-primary btn-sm ml-auto kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-url="{{ route('kantor.create') }}" data-title="Tambah Kantor">
                                 <i class="fas fa-plus"></i> Tambah Kantor
-                            </a>
+                            </button>
                         </div>
 
                         <div class="card-body">
@@ -126,18 +146,16 @@
                                                 </td>
                                                 <td class="text-center">
                                                     <input type="checkbox" class="toggle-status"
-                                                        data-kantor-id="{{ $kantor->id }}"
+                                                        data-kantor-id="{{ $kantor->id }}" data-url="{{ route('kantor.toggleStatus', $kantor->id) }}"
                                                         {{ $kantor->status ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <a href="{{ route('kantor.show', $kantor->id) }}"
-                                                        class="btn btn-default btn-xs" title="Lihat">
+                                                    <button type="button" class="btn btn-default btn-xs kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-url="{{ route('kantor.show', $kantor->id) }}" data-title="Detail Kantor" aria-label="Detail Kantor {{ $kantor->nama_kantor }}">
                                                         <i class="fas fa-eye"></i>
-                                                    </a>
-                                                    <a href="{{ route('kantor.edit', $kantor->id) }}"
-                                                        class="btn btn-info btn-xs" title="Edit">
+                                                    </button>
+                                                    <button type="button" class="btn btn-info btn-xs kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-url="{{ route('kantor.edit', $kantor->id) }}" data-title="Edit Kantor" aria-label="Edit Kantor {{ $kantor->nama_kantor }}">
                                                         <i class="fas fa-edit"></i>
-                                                    </a>
+                                                    </button>
                                                     <button type="button" class="btn btn-danger btn-xs"
                                                         onclick="confirmDelete('{{ $kantor->id }}')" title="Hapus">
                                                         <i class="fas fa-trash"></i>
@@ -162,6 +180,12 @@
             </section>
         </div>
 
+        <div class="modal fade" id="kantorModal" tabindex="-1" aria-labelledby="kantorModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+                <div class="modal-header bg-navy"><h5 class="modal-title" id="kantorModalLabel">Kantor</h5><button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button></div>
+                <div class="modal-body" id="kantorModalContent" aria-live="polite"></div>
+            </div></div>
+        </div>
         @include('include.footerSistem')
     </div>
 
@@ -191,10 +215,10 @@
 
 
 
-            $('.toggle-status').change(function() {
+            $(document).on('change', '.toggle-status', function() {
                 let id = $(this).data('kantor-id');
 
-                $.post("{{ url('kantor') }}/" + id + "/toggle-status", {
+                $.post($(this).data('url'), {
                     _token: '{{ csrf_token() }}'
                 }, function(res) {
                     if (res.success) {
@@ -236,6 +260,9 @@
             })
         }
     </script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script src="{{ asset('js/kantor-modal.js') }}?v={{ filemtime(public_path('js/kantor-modal.js')) }}" defer></script>
 </body>
 
 </html>

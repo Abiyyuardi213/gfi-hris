@@ -32,7 +32,7 @@ Route::get('login', [AuthController::class, 'login'])->name('login');
 Route::post('login', [AuthController::class, 'authenticate'])->name('login.attempt');
 Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'permission'])->group(function () {
 
     // === COMMON / SHARED ===
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -74,6 +74,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('log-aktivitas', [App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity-log.index');
 
         // Masters
+        Route::put('role/{id}/permissions', [RoleController::class, 'updatePermissions'])->name('role.permissions.update');
         Route::post('role/{id}/toggle-status', [RoleController::class, 'toggleStatus'])->name('role.toggleStatus');
         Route::resource('role', RoleController::class);
 
@@ -84,7 +85,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('kantor', KantorController::class);
 
         Route::post('divisi/{id}/toggle-status', [DivisiController::class, 'toggleStatus'])->name('divisi.toggleStatus');
-        Route::resource('divisi', DivisiController::class)->except(['show']);
+        Route::resource('divisi', DivisiController::class);
 
         Route::get('jabatan/by-divisi/{divisi_id}', [JabatanController::class, 'getByDivisi'])->name('jabatan.by-divisi');
         Route::post('jabatan/{id}/toggle-status', [JabatanController::class, 'toggleStatus'])->name('jabatan.toggleStatus');
@@ -164,7 +165,7 @@ Route::get('career/login', [App\Http\Controllers\RecruitmentAuthController::clas
 Route::post('career/login', [App\Http\Controllers\RecruitmentAuthController::class, 'login'])->name('recruitment.login.post');
 
 // === RECRUITMENT AUTHENTICATED ===
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'permission'])->group(function () {
     // CANDIDATE
     // Route::middleware(['role:Kandidat'])->group(function() { // Or check inside controller
     Route::get('career/dashboard', [App\Http\Controllers\RecruitmentAuthController::class, 'dashboard'])->name('recruitment.dashboard');

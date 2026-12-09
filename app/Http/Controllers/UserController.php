@@ -14,7 +14,9 @@ class UserController extends Controller
             ->orderBy('created_at', 'asc')
             ->get();
 
-        return view('user.index', compact('users'));
+        $roles = Role::orderBy('role_name')->get();
+
+        return view('user.index', compact('users', 'roles'));
     }
 
     public function create()
@@ -42,6 +44,13 @@ class UserController extends Controller
 
         User::createUser($data);
 
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'User berhasil ditambahkan.');
+            }
+            return response()->json(['message' => 'User berhasil ditambahkan.'], 201);
+        }
+
         return redirect()
             ->route('user.index')
             ->with('success', 'User berhasil ditambahkan.');
@@ -59,10 +68,16 @@ class UserController extends Controller
     {
         $user = User::with([
             'role',
-            'pegawai',
+            'pegawai.divisi',
+            'pegawai.jabatan',
+            'pegawai.kantor',
             'kandidat'
         ])
             ->findOrFail($id);
+
+        if (request()->ajax()) {
+            return view('user.detail-content', compact('user'));
+        }
 
         return view('user.show', compact('user'));
     }
@@ -87,6 +102,13 @@ class UserController extends Controller
         }
 
         $user->updateUser($data);
+
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'User berhasil diperbarui.');
+            }
+            return response()->json(['message' => 'User berhasil diperbarui.']);
+        }
 
         return redirect()
             ->route('user.index')

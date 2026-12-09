@@ -13,11 +13,9 @@
         rel="stylesheet">
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
@@ -93,7 +91,7 @@
                                                 </td>
                                                 <td>{{ $izin->approver ? $izin->approver->name : '-' }}</td>
                                                 <td>
-                                                    @if (Auth::user()->role->role_name == 'Super Admin' || Auth::user()->role->role_name == 'Admin')
+                                                    @if (Auth::user()->role->isAdminPanelRole())
                                                         @if ($izin->status_approval == 'Pending')
                                                             <form
                                                                 action="{{ route('pengajuan-izin.approve', $izin->id) }}"

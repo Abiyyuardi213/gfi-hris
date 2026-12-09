@@ -52,12 +52,10 @@
     </style>
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
 
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <!-- Header -->
             <div class="content-header">
@@ -76,9 +74,9 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Divisi</h3>
-                            <a href="{{ route('divisi.create') }}" class="btn btn-primary btn-sm ml-auto">
+                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('divisi.create') }}" data-title="Tambah Divisi">
                                 <i class="fas fa-plus"></i> Tambah Divisi
-                            </a>
+                            </button>
                         </div>
 
                         <div class="card-body">
@@ -115,10 +113,11 @@
                                                 <td class="text-center">
 
 
-                                                    <a href="{{ route('divisi.edit', $divisi->id) }}"
-                                                        class="btn btn-info btn-sm">
+                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('divisi.show', $divisi->id) }}" data-title="Detail Divisi" aria-label="Detail Divisi"><i class="fas fa-eye" aria-hidden="true"></i></button>
+<button type="button"
+                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('divisi.edit', $divisi->id) }}" data-title="Edit Divisi">
                                                         <i class="fas fa-edit"></i>
-                                                    </a>
+                                                    </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
                                                         onclick="confirmDelete('{{ $divisi->id }}')" title="Hapus">
@@ -143,6 +142,7 @@
             </section>
         </div>
 
+        @include('include.masterDataModal')
         @include('include.footerSistem')
     </div>
 
@@ -173,10 +173,10 @@
 
 
 
-            $('.toggle-status').change(function() {
+            $(document).on('change', '.toggle-status', function() {
                 let id = $(this).data('id');
 
-                $.post('{{ url('divisi') }}/' + id + '/toggle-status', {
+                $.post('{{ url('admin/divisi') }}/' + id + '/toggle-status', {
                     _token: '{{ csrf_token() }}'
                 }, function(res) {
                     if (res.success) {
@@ -218,6 +218,7 @@
             })
         }
     </script>
+<script src="{{ asset('js/master-data-modal.js') }}?v={{ filemtime(public_path('js/master-data-modal.js')) }}" defer></script>
 </body>
 
 </html>

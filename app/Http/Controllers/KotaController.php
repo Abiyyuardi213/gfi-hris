@@ -7,10 +7,33 @@ use Illuminate\Http\Request;
 
 class KotaController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $kotas = Kota::orderBy('created_at')->get();
-        return view('kota.index', compact('kotas'));
+        $tipe = $request->query('tipe');
+        $penggunaan = $request->query('penggunaan');
+        $q = trim((string) $request->query('q', ''));
+
+        $query = Kota::withCount('kantors');
+
+        if ($tipe === 'kosong') {
+            $query->whereNull('tipe');
+        } elseif (in_array($tipe, ['Kota', 'Kabupaten'], true)) {
+            $query->where('tipe', $tipe);
+        }
+
+        if ($penggunaan === 'digunakan') {
+            $query->has('kantors');
+        } elseif ($penggunaan === 'belum') {
+            $query->doesntHave('kantors');
+        }
+
+        if ($q !== '') {
+            $query->where('kota', 'like', '%' . $q . '%');
+        }
+
+        $kotas = $query->orderBy('created_at')->get();
+
+        return view('kota.index', compact('kotas', 'tipe', 'penggunaan', 'q'));
     }
 
     public function create()

@@ -12,12 +12,10 @@
         rel="stylesheet">
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
 
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <!-- Header -->
             <div class="content-header">
@@ -77,6 +75,7 @@
                                     @enderror
                                 </div>
 
+                                @include('role.permission-fields', ['selectedPermissions' => $role->getEffectivePermissions()])
                                 <div class="mt-4">
                                     <button type="submit" class="btn btn-primary">
                                         <i class="fas fa-save"></i> Simpan Perubahan
@@ -95,6 +94,7 @@
 
     @include('services.LogoutModal')
 
+    <script src="{{ asset('js/role-permissions.js') }}" defer></script>
     <!-- Scripts -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>

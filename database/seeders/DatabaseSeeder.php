@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             UserRoleSeeder::class,
             KandidatRoleSeeder::class,
             FixUserPegawaiSeeder::class,
+            DummyDataSeeder::class,
         ]);
     }
 }

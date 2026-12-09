@@ -40,7 +40,7 @@ class AssetController extends Controller
 
         $kode_aset = 'INV/' . $year . '/' . sprintf('%03d', $newNumber);
 
-        return view('assets.create', compact('pegawais', 'kode_aset'));
+        return view(request()->ajax() ? 'assets.create-form' : 'assets.create', compact('pegawais', 'kode_aset'));
     }
 
     /**
@@ -54,12 +54,15 @@ class AssetController extends Controller
             'kategori' => 'required',
             'kondisi' => 'required',
             'status' => 'required',
+            'tanggal_pembelian' => 'nullable|date',
+            'harga_perolehan' => 'nullable|numeric|min:0',
+            'pegawai_id' => 'nullable|exists:pegawais,id',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
         DB::beginTransaction();
         try {
-            $data = $request->all();
+            $data = $request->only('kode_aset', 'nama_aset', 'kategori', 'merk_model', 'nomor_seri', 'tanggal_pembelian', 'harga_perolehan', 'kondisi', 'status', 'pegawai_id', 'keterangan');
 
             if ($request->hasFile('foto')) {
                 $path = $request->file('foto')->store('aset-images', 'public');
@@ -69,9 +72,17 @@ class AssetController extends Controller
             Asset::create($data);
 
             DB::commit();
+            if ($request->expectsJson()) {
+                if ($request->hasSession()) $request->session()->flash('success', 'Aset berhasil ditambahkan.');
+                return response()->json(['message' => 'Aset berhasil ditambahkan.'], 201);
+            }
             return redirect()->route('assets.index')->with('success', 'Aset berhasil ditambahkan.');
         } catch (\Exception $e) {
             DB::rollback();
+            if ($request->expectsJson()) {
+                report($e);
+                return response()->json(['message' => 'Gagal menambahkan aset. Silakan coba kembali.'], 500);
+            }
             return redirect()->back()->with('error', 'Gagal menambahkan aset: ' . $e->getMessage());
         }
     }
@@ -82,7 +93,7 @@ class AssetController extends Controller
     public function show($id)
     {
         $asset = Asset::with('pegawai')->findOrFail($id);
-        return view('assets.show', compact('asset'));
+        return view(request()->ajax() ? 'assets.detail-content' : 'assets.show', compact('asset'));
     }
 
     /**
@@ -92,7 +103,7 @@ class AssetController extends Controller
     {
         $asset = Asset::findOrFail($id);
         $pegawais = Pegawai::orderBy('nama_lengkap')->get();
-        return view('assets.edit', compact('asset', 'pegawais'));
+        return view(request()->ajax() ? 'assets.edit-form' : 'assets.edit', compact('asset', 'pegawais'));
     }
 
     /**
@@ -105,13 +116,16 @@ class AssetController extends Controller
             'kategori' => 'required',
             'kondisi' => 'required',
             'status' => 'required',
+            'tanggal_pembelian' => 'nullable|date',
+            'harga_perolehan' => 'nullable|numeric|min:0',
+            'pegawai_id' => 'nullable|exists:pegawais,id',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
         DB::beginTransaction();
         try {
             $asset = Asset::findOrFail($id);
-            $data = $request->all();
+            $data = $request->only('nama_aset', 'kategori', 'merk_model', 'nomor_seri', 'tanggal_pembelian', 'harga_perolehan', 'kondisi', 'status', 'pegawai_id', 'keterangan');
 
             if ($request->hasFile('foto')) {
                 if ($asset->foto) Storage::disk('public')->delete($asset->foto);
@@ -122,9 +136,17 @@ class AssetController extends Controller
             $asset->update($data);
 
             DB::commit();
+            if ($request->expectsJson()) {
+                if ($request->hasSession()) $request->session()->flash('success', 'Aset berhasil diperbarui.');
+                return response()->json(['message' => 'Aset berhasil diperbarui.']);
+            }
             return redirect()->route('assets.index')->with('success', 'Aset berhasil diperbarui.');
         } catch (\Exception $e) {
             DB::rollback();
+            if ($request->expectsJson()) {
+                report($e);
+                return response()->json(['message' => 'Gagal memperbarui aset. Silakan coba kembali.'], 500);
+            }
             return redirect()->back()->with('error', 'Gagal memperbarui aset: ' . $e->getMessage());
         }
     }
@@ -144,3 +166,4 @@ class AssetController extends Controller
         }
     }
 }
+

@@ -14,13 +14,11 @@
         rel="stylesheet">
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
 
     <div class="wrapper">
 
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <!-- CONTENT WRAPPER -->
         <div class="content-wrapper">
 
@@ -59,6 +57,43 @@
                         <!-- Card Body -->
                         <div class="card-body">
 
+                            <form method="GET" action="{{ route('kota.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterTipe" class="mb-1 small font-weight-bold">Tipe Wilayah</label>
+                                        <select name="tipe" id="filterTipe" class="form-control form-control-sm">
+                                            <option value="">Semua Tipe</option>
+                                            <option value="Kota" {{ ($tipe ?? '') === 'Kota' ? 'selected' : '' }}>Kota</option>
+                                            <option value="Kabupaten" {{ ($tipe ?? '') === 'Kabupaten' ? 'selected' : '' }}>Kabupaten</option>
+                                            <option value="kosong" {{ ($tipe ?? '') === 'kosong' ? 'selected' : '' }}>Tanpa Tipe</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterPenggunaan" class="mb-1 small font-weight-bold">Penggunaan Kantor</label>
+                                        <select name="penggunaan" id="filterPenggunaan" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            <option value="digunakan" {{ ($penggunaan ?? '') === 'digunakan' ? 'selected' : '' }}>Digunakan Kantor</option>
+                                            <option value="belum" {{ ($penggunaan ?? '') === 'belum' ? 'selected' : '' }}>Belum Digunakan</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 col-sm-8 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Nama Kota</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Contoh: Jakarta, Bandung...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-4 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($tipe ?? '') !== '' || ($penggunaan ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('kota.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
+
                             <div class="table-responsive">
                                 <table id="kotaTable" class="table table-bordered table-striped">
                                     <thead>
@@ -66,6 +101,7 @@
                                             <th>No</th>
                                             <th>Nama Kota</th>
                                             <th>Tipe</th>
+                                            <th>Kantor Terkait</th>
                                             <th>Aksi</th>
                                         </tr>
                                     </thead>
@@ -75,6 +111,13 @@
                                                 <td>{{ $index + 1 }}</td>
                                                 <td>{{ $kota->kota }}</td>
                                                 <td>{{ $kota->tipe ?? '-' }}</td>
+                                                <td>
+                                                    @if ($kota->kantors_count > 0)
+                                                        <span class="badge badge-info">{{ $kota->kantors_count }} Kantor</span>
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                </td>
                                                 <td class="text-center">
 
                                                     <!-- Edit Button -->

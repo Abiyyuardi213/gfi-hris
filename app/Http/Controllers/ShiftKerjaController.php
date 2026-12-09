@@ -15,7 +15,7 @@ class ShiftKerjaController extends Controller
 
     public function create()
     {
-        return view('shift-kerja.create');
+        return view(request()->ajax() ? 'shift-kerja.create-form' : 'shift-kerja.create');
     }
 
     public function store(Request $request)
@@ -29,16 +29,30 @@ class ShiftKerjaController extends Controller
 
         $shift = ShiftKerja::createShift($request->all());
 
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'Shift Kerja berhasil ditambahkan.');
+                $request->session()->flash('target_id', $shift->id);
+            }
+            return response()->json(['message' => 'Shift Kerja berhasil ditambahkan.'], 201);
+        }
+
         return redirect()
             ->route('shift-kerja.index')
             ->with('success', 'Shift Kerja berhasil ditambahkan.')
             ->with('target_id', $shift->id);
     }
 
+    public function show($id)
+    {
+        $shift = ShiftKerja::findOrFail($id);
+        return view('shift-kerja.detail-content', compact('shift'));
+    }
+
     public function edit($id)
     {
         $shift = ShiftKerja::findOrFail($id);
-        return view('shift-kerja.edit', compact('shift'));
+        return view(request()->ajax() ? 'shift-kerja.edit-form' : 'shift-kerja.edit', compact('shift'));
     }
 
     public function update(Request $request, $id)
@@ -53,6 +67,14 @@ class ShiftKerjaController extends Controller
         ]);
 
         $shift->updateShift($request->all());
+
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'Shift Kerja berhasil diperbarui.');
+                $request->session()->flash('target_id', $shift->id);
+            }
+            return response()->json(['message' => 'Shift Kerja berhasil diperbarui.'], 200);
+        }
 
         return redirect()
             ->route('shift-kerja.index')

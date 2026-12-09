@@ -1,52 +1,39 @@
-<nav class="main-header navbar navbar-expand navbar-white navbar-light">
-    <ul class="navbar-nav">
-        <li class="nav-item">
-            <a class="nav-link" data-widget="pushmenu" href="#"><i class="fas fa-bars"></i></a>
-        </li>
-
-        <!-- Dropdown user dipindah ke kiri -->
-        <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown"
-                aria-expanded="false">
-                <i class="fas fa-user-circle"></i> {{ Auth::user()->name }}
-                <small>({{ Auth::user()->role->role_name ?? '-' }})</small>
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="userDropdown">
-                <li>
-                    <a class="dropdown-item" href="{{ url('dashboard') }}">
-                        <i class="fas fa-tachometer-alt"></i> Dashboard
-                    </a>
-                </li>
-                <li>
-                    <a class="dropdown-item" href="{{ route('profile.index') }}">
-                        <i class="fas fa-user"></i> Profile
-                    </a>
-                </li>
-                <li>
-                    <hr class="dropdown-divider">
-                </li>
-                <li>
-                    <a class="dropdown-item text-danger" href="#" onclick="confirmLogout(event)">
-                        <i class="fas fa-sign-out-alt"></i> Logout
-                    </a>
-                </li>
-            </ul>
-        </li>
-    </ul>
-
-    <!-- Right navbar links (Notifications) -->
-    <ul class="navbar-nav ml-auto">
-        <li class="nav-item dropdown">
-            <a class="nav-link" data-toggle="dropdown" href="#" id="notifDropdownToggle">
-                <i class="far fa-bell"></i>
-                <span class="badge badge-warning navbar-badge" id="notif-count" style="display:none;">0</span>
-            </a>
-            <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right" id="notif-list-container">
-                <span class="dropdown-item dropdown-header">Memuat notifikasi...</span>
-            </div>
-        </li>
-    </ul>
-
+<link rel="stylesheet" href="{{ asset('css/admin-topnav.css') }}">
+<nav class="main-header navbar navbar-expand-xl navbar-dark navbar-navy border-bottom-0 shadow-sm hris-navbar" aria-label="Navigasi utama HRIS">
+    <div class="container-fluid hris-nav-container">
+        <a class="navbar-brand hris-brand" href="{{ strtolower(auth()->user()->role->role_name ?? '') === 'pegawai' ? route('dashboard') : route('admin.dashboard') }}">
+            <img src="{{ asset('image/hris-logo-new.png') }}" alt="Garuda Fiber HRIS">
+        </a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#hrisMainMenu" aria-controls="hrisMainMenu" aria-expanded="false" aria-label="Buka menu navigasi"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="hrisMainMenu">
+            @include('include.adminNavigation')
+        </div>
+        <ul class="navbar-nav ml-auto align-items-center hris-account">
+            <li class="nav-item dropdown">
+                <button class="nav-link btn btn-link" type="button" data-toggle="dropdown" id="notifDropdownToggle" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false">
+                    <i class="far fa-bell" aria-hidden="true"></i><span class="badge badge-warning navbar-badge" id="notif-count" style="display:none;">0</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right" id="notif-list-container" aria-labelledby="notifDropdownToggle"><span class="dropdown-item dropdown-header">Memuat notifikasi...</span></div>
+            </li>
+            <li class="nav-item dropdown">
+                <button class="nav-link btn btn-link hris-account-toggle" type="button" id="userDropdown" aria-label="Buka menu akun {{ auth()->user()->name }}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    @if (auth()->user()->foto)
+                        <img src="{{ asset('storage/' . auth()->user()->foto) }}" class="hris-avatar" alt="Foto profil">
+                    @else
+                        <span class="hris-avatar hris-avatar-placeholder"><i class="fas fa-user" aria-hidden="true"></i></span>
+                    @endif
+                    <span class="hris-account-name">{{ auth()->user()->name }}<small>{{ auth()->user()->role->role_name ?? '-' }}</small></span>
+                    <i class="fas fa-angle-down ml-1" aria-hidden="true"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
+                    <span class="dropdown-header">{{ auth()->user()->name }}</span>
+                    <a class="dropdown-item" href="{{ route('profile.index') }}"><i class="fas fa-user mr-2" aria-hidden="true"></i> Profil Saya</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item text-danger" href="#" onclick="confirmLogout(event)"><i class="fas fa-sign-out-alt mr-2" aria-hidden="true"></i> Logout</a>
+                </div>
+            </li>
+        </ul>
+    </div>
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             // Simple polling for unread count every 30 seconds

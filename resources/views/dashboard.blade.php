@@ -30,14 +30,12 @@
     <link rel="preload" as="image" href="{{ asset('image/default-user.png') }}">
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
         <!-- Navbar -->
         @include('include.navbarSistem')
 
         <!-- Sidebar -->
-        @include('include.sidebar')
-
         <!-- Content Wrapper -->
         <div class="content-wrapper">
             <!-- Content Header -->

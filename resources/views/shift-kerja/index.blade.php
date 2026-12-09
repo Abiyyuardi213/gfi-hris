@@ -58,12 +58,10 @@
 
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
 
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
 
             <div class="content-header">
@@ -78,9 +76,9 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Shift Kerja</h3>
-                            <a href="{{ route('shift-kerja.create') }}" class="btn btn-primary btn-sm ml-auto">
+                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('shift-kerja.create') }}" data-title="Tambah Shift Kerja">
                                 <i class="fas fa-plus"></i> Tambah Shift
-                            </a>
+                            </button>
                         </div>
 
                         <div class="card-body">
@@ -112,10 +110,11 @@
                                                         {{ $shift->status ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <a href="{{ route('shift-kerja.edit', $shift->id) }}"
-                                                        class="btn btn-info btn-sm">
+                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('shift-kerja.show', $shift->id) }}" data-title="Detail Shift Kerja" aria-label="Detail Shift Kerja"><i class="fas fa-eye" aria-hidden="true"></i></button>
+<button type="button"
+                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('shift-kerja.edit', $shift->id) }}" data-title="Edit Shift Kerja">
                                                         <i class="fas fa-edit"></i>
-                                                    </a>
+                                                    </button>
                                                     <button type="button" class="btn btn-danger btn-sm"
                                                         onclick="confirmDelete('{{ $shift->id }}')" title="Hapus">
                                                         <i class="fas fa-trash"></i>
@@ -140,6 +139,7 @@
             </section>
         </div>
 
+        @include('include.masterDataModal')
         @include('include.footerSistem')
     </div>
 
@@ -188,10 +188,7 @@
                 }
             @endif
 
-
-
-
-            $('.toggle-status').change(function() {
+            $(document).on('change', '.toggle-status', function() {
                 let id = $(this).data('id');
                 let isChecked = $(this).is(':checked');
                 let checkbox = $(this);
@@ -241,6 +238,7 @@
         }
     </script>
 
+<script src="{{ asset('js/master-data-modal.js') }}?v={{ filemtime(public_path('js/master-data-modal.js')) }}" defer></script>
 </body>
 
 </html>

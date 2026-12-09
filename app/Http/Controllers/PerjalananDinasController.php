@@ -17,7 +17,7 @@ class PerjalananDinasController extends Controller
         $user = Auth::user();
         $role = strtolower($user->role->role_name);
 
-        if (in_array($role, ['super admin', 'admin'])) {
+        if ($user->role->isAdminPanelRole()) {
             // Admin sees all, with participants loaded
             $perjalananDinas = PerjalananDinas::with('peserta')->latest()->get();
         } else {
@@ -40,7 +40,7 @@ class PerjalananDinasController extends Controller
         $role = strtolower($user->role->role_name);
         $pegawais = [];
 
-        if (in_array($role, ['super admin', 'admin'])) {
+        if ($user->role->isAdminPanelRole()) {
             // Admin can select any employee
             $pegawais = Pegawai::orderBy('nama_lengkap')->get();
         } else {
@@ -54,7 +54,7 @@ class PerjalananDinasController extends Controller
     {
         $user = Auth::user();
         $role = strtolower($user->role->role_name);
-        $isAdmin = in_array($role, ['super admin', 'admin']);
+        $isAdmin = $user->role->isAdminPanelRole();
 
         $pegawai = Pegawai::where('user_id', $user->id)->first();
 
@@ -123,7 +123,7 @@ class PerjalananDinasController extends Controller
         $perjalanan = PerjalananDinas::with(['peserta.jabatan', 'biayaDinas', 'approver'])->findOrFail($id);
 
         // Security Check: If Not Admin, ensure user is a participant
-        if (!in_array($role, ['super admin', 'admin'])) {
+        if (!$user->role->isAdminPanelRole()) {
             $pegawai = Pegawai::where('user_id', $user->id)->first();
             if (!$pegawai) abort(403);
 

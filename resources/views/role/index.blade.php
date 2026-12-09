@@ -50,17 +50,15 @@
     </style>
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <div class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <h1 class="m-0">Manajemen Peran</h1>
+                            <h1 class="m-0">Manajemen Peran &amp; Hak Akses</h1>
                         </div>
                     </div>
                 </div>
@@ -71,11 +69,47 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Peran</h3>
-                            <a href="{{ route('role.create') }}" class="btn btn-primary btn-sm ml-auto">
+                            <button type="button" class="btn btn-primary btn-sm ml-auto create-role-btn" data-toggle="modal" data-target="#roleFormModal" data-url="{{ route('role.store') }}">
                                 <i class="fas fa-plus"></i> Tambah Peran
-                            </a>
+                            </button>
                         </div>
                         <div class="card-body">
+                            @if ($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+                            <form method="GET" action="{{ route('role.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterStatus" class="mb-1 small font-weight-bold">Status Peran</label>
+                                        <select name="status" id="filterStatus" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            <option value="1" {{ ($status ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
+                                            <option value="0" {{ ($status ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterPenggunaan" class="mb-1 small font-weight-bold">Penggunaan Pengguna</label>
+                                        <select name="penggunaan" id="filterPenggunaan" class="form-control form-control-sm">
+                                            <option value="">Semua Peran</option>
+                                            <option value="digunakan" {{ ($penggunaan ?? '') === 'digunakan' ? 'selected' : '' }}>Digunakan Pengguna</option>
+                                            <option value="belum" {{ ($penggunaan ?? '') === 'belum' ? 'selected' : '' }}>Belum Digunakan</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 col-sm-8 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Peran / Deskripsi</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Contoh: Admin, HRD...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-4 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($status ?? '') !== '' || ($penggunaan ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('role.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <div class="table-responsive">
                                 <table id="roleTable" class="table table-bordered table-striped">
                                     <thead>
@@ -83,6 +117,8 @@
                                             <th>No</th>
                                             <th>Nama Peran</th>
                                             <th>Deskripsi</th>
+                                            <th>Hak Akses Modul</th>
+                                            <th>Pengguna Terkait</th>
                                             <th>Status Peran</th>
                                             <th>Aksi</th>
                                         </tr>
@@ -93,21 +129,41 @@
                                                 <td>{{ $index + 1 }}</td>
                                                 <td>{{ $role->role_name }}</td>
                                                 <td>{{ $role->role_description }}</td>
+                                                <td>
+                                                    @if ($role->isSuperAdmin())
+                                                        <span class="badge badge-primary">Akses Penuh</span>
+                                                    @else
+                                                        <span class="badge badge-info">{{ count($role->getEffectivePermissions()) }} modul</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @if ($role->users_count > 0)
+                                                        <span class="badge badge-secondary">{{ $role->users_count }} Pengguna</span>
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                </td>
                                                 <td class="text-center">
                                                     <input type="checkbox" class="toggle-status"
                                                         data-role-id="{{ $role->id }}"
+                                                        data-url="{{ route('role.toggleStatus', $role->id) }}"
+                                                        @disabled($role->isSuperAdmin() || $role->id === auth()->user()->role_id)
                                                         {{ $role->role_status ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <a href="{{ route('role.edit', $role->id) }}"
-                                                        class="btn btn-info btn-sm">
+                                                    <button type="button" class="btn btn-warning btn-sm manage-permissions-btn mb-1" data-toggle="modal" data-target="#permissionsModal"
+                                                        data-name="{{ $role->role_name }}" data-url="{{ route('role.permissions.update', $role->id) }}" data-permissions="{{ json_encode($role->getEffectivePermissions()) }}" data-locked="{{ $role->isSuperAdmin() ? 'true' : 'false' }}"><i class="fas fa-key"></i> Hak Akses</button>
+                                                    @if (!$role->isSuperAdmin())
+                                                    <button type="button" class="btn btn-info btn-sm edit-role-btn" data-toggle="modal" data-target="#roleFormModal"
+                                                        data-url="{{ route('role.update', $role->id) }}" data-name="{{ $role->role_name }}" data-description="{{ $role->role_description }}" data-status="{{ $role->role_status ? '1' : '0' }}" data-permissions="{{ json_encode($role->getEffectivePermissions()) }}">
                                                         <i class="fas fa-edit"></i> Edit
-                                                    </a>
+                                                    </button>
                                                     <button class="btn btn-danger btn-sm delete-role-btn"
                                                         data-toggle="modal" data-target="#deleteRoleModal"
-                                                        data-role-id="{{ $role->id }}">
+                                                        data-role-id="{{ $role->id }}" data-url="{{ route('role.destroy', $role->id) }}">
                                                         <i class="fas fa-trash"></i> Hapus
                                                     </button>
+                                                    @endif
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -124,6 +180,21 @@
         @include('include.footerSistem')
     </div>
 
+    @include('role.form-modal')
+    <div class="modal fade" id="permissionsModal" tabindex="-1" aria-labelledby="permissionsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header bg-navy"><h5 class="modal-title" id="permissionsModalLabel"><i class="fas fa-key mr-2"></i>Hak Akses: <span id="permissionRoleName"></span></h5><button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button></div>
+            <form id="permissionsForm" method="POST" class="d-flex flex-column" style="min-height:0; overflow:hidden;">
+                @csrf @method('PUT')
+                <div class="modal-body">
+                    <div class="alert alert-info" id="superAdminPermissionNotice" hidden>Super Admin selalu memiliki akses penuh. Hak akses peran ini dilindungi.</div>
+                    @include('role.permission-fields')
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button><button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Simpan Hak Akses</button></div>
+            </form>
+        </div></div>
+    </div>
+    <script src="{{ asset('js/role-permissions.js') }}" defer></script>
     <!-- Modal Konfirmasi Hapus -->
     <div class="modal fade" id="deleteRoleModal" tabindex="-1" aria-labelledby="deleteRoleModalLabel"
         aria-hidden="true">
@@ -174,9 +245,9 @@
         });
 
         $(document).ready(function() {
-            $('.delete-role-btn').click(function() {
+            $(document).on('click', '.delete-role-btn', function() {
                 let roleId = $(this).data('role-id');
-                let deleteUrl = "{{ url('role') }}/" + roleId;
+                let deleteUrl = $(this).data('url');
                 $('#deleteForm').attr('action', deleteUrl);
             });
         });
@@ -186,7 +257,7 @@
                 let roleId = $(this).data("role-id");
                 let status = $(this).prop("checked") ? 1 : 0;
 
-                $.post("{{ url('role') }}/" + roleId + "/toggle-status", {
+                $.post($(this).data('url'), {
                     _token: '{{ csrf_token() }}',
                     role_status: status
                 }, function(res) {

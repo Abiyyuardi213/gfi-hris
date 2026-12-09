@@ -16,7 +16,7 @@ class StatusPegawaiController extends Controller
 
     public function create()
     {
-        return view('status_pegawai.create');
+        return view(request()->ajax() ? 'status_pegawai.create-form' : 'status_pegawai.create');
     }
 
     public function store(Request $request)
@@ -29,6 +29,14 @@ class StatusPegawaiController extends Controller
 
         StatusPegawai::createStatus($request->all());
 
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'Status Pegawai berhasil ditambahkan.');
+
+            }
+            return response()->json(['message' => 'Status Pegawai berhasil ditambahkan.'], 201);
+        }
+
         return redirect()
             ->route('status-pegawai.index')
             ->with('success', 'Status pegawai berhasil ditambahkan.');
@@ -38,14 +46,14 @@ class StatusPegawaiController extends Controller
     {
         $status = StatusPegawai::findOrFail($id);
 
-        return view('status_pegawai.show', compact('status'));
+        return view('status_pegawai.detail-content', compact('status'));
     }
 
     public function edit($id)
     {
         $status = StatusPegawai::findOrFail($id);
 
-        return view('status_pegawai.edit', compact('status'));
+        return view(request()->ajax() ? 'status_pegawai.edit-form' : 'status_pegawai.edit', compact('status'));
     }
 
     public function update(Request $request, $id)
@@ -59,6 +67,14 @@ class StatusPegawaiController extends Controller
         ]);
 
         $status->updateStatus($request->all());
+
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'Status Pegawai berhasil diperbarui.');
+
+            }
+            return response()->json(['message' => 'Status Pegawai berhasil diperbarui.'], 200);
+        }
 
         return redirect()
             ->route('status-pegawai.index')

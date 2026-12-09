@@ -17,7 +17,7 @@ class KantorController extends Controller
     public function create()
     {
         $kotas = Kota::all();
-        return view('kantor.create', compact('kotas'));
+        return view(request()->ajax() ? 'kantor.create-form' : 'kantor.create', compact('kotas'));
     }
 
     public function store(Request $request)
@@ -36,6 +36,11 @@ class KantorController extends Controller
 
         \App\Helpers\ActivityLogger::log('Create Kantor', 'Menambahkan kantor baru: ' . $kantor->nama_kantor);
 
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) $request->session()->flash('success', 'Kantor berhasil ditambahkan.');
+            return response()->json(['message' => 'Kantor berhasil ditambahkan.'], 201);
+        }
+
         return redirect()
             ->route('kantor.index')
             ->with('success', 'Kantor berhasil ditambahkan.');
@@ -44,14 +49,14 @@ class KantorController extends Controller
     public function show($id)
     {
         $kantor = Kantor::with('kota')->findOrFail($id);
-        return view('kantor.show', compact('kantor'));
+        return view(request()->ajax() ? 'kantor.detail-content' : 'kantor.show', compact('kantor'));
     }
 
     public function edit($id)
     {
         $kantor = Kantor::findOrFail($id);
         $kotas = Kota::all();
-        return view('kantor.edit', compact('kantor', 'kotas'));
+        return view(request()->ajax() ? 'kantor.edit-form' : 'kantor.edit', compact('kantor', 'kotas'));
     }
 
     public function update(Request $request, $id)
@@ -71,6 +76,11 @@ class KantorController extends Controller
         $kantor->updateKantor($request->all());
 
         \App\Helpers\ActivityLogger::log('Update Kantor', 'Memperbarui kantor: ' . $kantor->nama_kantor);
+
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) $request->session()->flash('success', 'Kantor berhasil diperbarui.');
+            return response()->json(['message' => 'Kantor berhasil diperbarui.']);
+        }
 
         return redirect()
             ->route('kantor.index')

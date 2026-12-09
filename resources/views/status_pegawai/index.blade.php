@@ -52,12 +52,10 @@
     </style>
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
 
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <!-- Header -->
             <div class="content-header">
@@ -77,9 +75,9 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Status Pegawai</h3>
-                            <a href="{{ route('status-pegawai.create') }}" class="btn btn-primary btn-sm ml-auto">
+                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('status-pegawai.create') }}" data-title="Tambah Status Pegawai">
                                 <i class="fas fa-plus"></i> Tambah Status
-                            </a>
+                            </button>
                         </div>
 
                         <div class="card-body">
@@ -108,10 +106,11 @@
                                                         {{ $status->is_aktif ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <a href="{{ route('status-pegawai.edit', $status->id) }}"
-                                                        class="btn btn-info btn-sm">
+                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('status-pegawai.show', $status->id) }}" data-title="Detail Status Pegawai" aria-label="Detail Status Pegawai"><i class="fas fa-eye" aria-hidden="true"></i></button>
+<button type="button"
+                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('status-pegawai.edit', $status->id) }}" data-title="Edit Status Pegawai">
                                                         <i class="fas fa-edit"></i>
-                                                    </a>
+                                                    </button>
                                                     <button type="button" class="btn btn-danger btn-sm"
                                                         onclick="confirmDelete('{{ $status->id }}')" title="Hapus">
                                                         <i class="fas fa-trash"></i>
@@ -136,6 +135,7 @@
             </section>
         </div>
 
+        @include('include.masterDataModal')
         @include('include.footerSistem')
     </div>
 
@@ -162,7 +162,7 @@
                 responsive: true
             });
 
-            $('.toggle-status').change(function() {
+            $(document).on('change', '.toggle-status', function() {
                 let id = $(this).data('id');
                 let isChecked = $(this).is(':checked');
                 let checkbox = $(this);
@@ -212,6 +212,7 @@
         }
     </script>
 
+<script src="{{ asset('js/master-data-modal.js') }}?v={{ filemtime(public_path('js/master-data-modal.js')) }}" defer></script>
 </body>
 
 </html>

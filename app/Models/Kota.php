@@ -44,6 +44,11 @@ class Kota extends Model
         ]);
     }
 
+    public function kantors()
+    {
+        return $this->hasMany(Kantor::class, 'kota_id');
+    }
+
     public function deleteKota()
     {
         return $this->delete();

@@ -22,7 +22,7 @@ class JabatanController extends Controller
         $divisis = Divisi::where('status', true)
             ->get();
 
-        return view('jabatan.create', compact('divisis'));
+        return view(request()->ajax() ? 'jabatan.create-form' : 'jabatan.create', compact('divisis'));
     }
 
     public function store(Request $request)
@@ -37,6 +37,14 @@ class JabatanController extends Controller
 
         $jabatan = Jabatan::createJabatan($request->all());
 
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'Jabatan berhasil ditambahkan.');
+                $request->session()->flash('target_id', $jabatan->id);
+            }
+            return response()->json(['message' => 'Jabatan berhasil ditambahkan.'], 201);
+        }
+
         return redirect()
             ->route('jabatan.index')
             ->with('success', 'Jabatan berhasil ditambahkan.')
@@ -48,18 +56,19 @@ class JabatanController extends Controller
         $jabatan = Jabatan::with('divisi')
             ->findOrFail($id);
 
-        return view('jabatan.show', compact('jabatan'));
+        return view(request()->ajax() ? 'jabatan.detail-content' : 'jabatan.show', compact('jabatan'));
     }
 
     public function edit($id)
     {
         $jabatan = Jabatan::findOrFail($id);
 
-        $divisis = Divisi::where('status', true)
-            ->orderBy('nama_divisi')
+        $divisis = Divisi::where(function ($query) use ($jabatan) {
+            $query->where('status', true)->orWhere('id', $jabatan->divisi_id);
+        })->orderBy('nama_divisi')
             ->get();
 
-        return view('jabatan.edit', compact('jabatan', 'divisis'));
+        return view(request()->ajax() ? 'jabatan.edit-form' : 'jabatan.edit', compact('jabatan', 'divisis'));
     }
 
     public function update(Request $request, $id)
@@ -75,6 +84,14 @@ class JabatanController extends Controller
         ]);
 
         $jabatan->updateJabatan($request->all());
+
+        if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('success', 'Jabatan berhasil diperbarui.');
+                $request->session()->flash('target_id', $jabatan->id);
+            }
+            return response()->json(['message' => 'Jabatan berhasil diperbarui.'], 200);
+        }
 
         return redirect()
             ->route('jabatan.index')

@@ -12,11 +12,9 @@
         rel="stylesheet">
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
@@ -44,7 +42,7 @@
                                 <thead>
                                     <tr>
                                         <th>No Surat</th>
-                                        <th>{{ in_array($role, ['super admin', 'admin']) ? 'Dibuat Oleh' : 'Pembuat' }}
+                                        <th>{{ Auth::user()->role->isAdminPanelRole() ? 'Dibuat Oleh' : 'Pembuat' }}
                                         </th>
                                         <th>Peserta</th>
                                         <th>Tujuan & Keperluan</th>

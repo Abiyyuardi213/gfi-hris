@@ -12,11 +12,9 @@
         rel="stylesheet">
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
@@ -37,7 +35,7 @@
                         <form action="{{ route('perjalanan-dinas.store') }}" method="POST">
                             @csrf
                             <div class="card-body">
-                                @if (in_array($role, ['super admin', 'admin']))
+                                @if (Auth::user()->role->isAdminPanelRole())
                                     <div class="form-group">
                                         <label>Pilih Pegawai (Peserta)</label>
                                         <select class="form-control select2" name="peserta_ids[]" multiple="multiple"

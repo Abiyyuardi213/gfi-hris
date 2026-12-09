@@ -52,12 +52,10 @@
     </style>
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
 
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <div class="content-header">
                 <div class="container-fluid">
@@ -74,9 +72,9 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar User</h3>
-                            <a href="{{ route('user.create') }}" class="btn btn-primary btn-sm ml-auto">
+                            <button type="button" class="btn btn-primary btn-sm ml-auto create-user-btn" data-toggle="modal" data-target="#userFormModal" data-url="{{ route('user.store') }}">
                                 <i class="fas fa-plus"></i> Tambah User
-                            </a>
+                            </button>
                         </div>
 
                         <div class="card-body">
@@ -101,21 +99,20 @@
                                                 <td>{{ $user->role->role_name ?? '-' }}</td>
                                                 <td class="text-center">
                                                     <input type="checkbox" class="toggle-status"
-                                                        data-user-id="{{ $user->id }}"
+                                                        data-user-id="{{ $user->id }}" data-url="{{ route('user.toggleStatus', $user->id) }}"
                                                         {{ $user->status ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <a href="{{ route('user.show', $user->id) }}"
-                                                        class="btn btn-secondary btn-sm">
+                                                    <button type="button" class="btn btn-secondary btn-sm detail-user-btn" data-toggle="modal" data-target="#userDetailModal" data-url="{{ route('user.show', $user->id) }}" aria-label="Detail pengguna {{ $user->name }}">
                                                         <i class="fas fa-eye"></i>
-                                                    </a>
-                                                    <a href="{{ route('user.edit', $user->id) }}"
-                                                        class="btn btn-info btn-sm">
+                                                    </button>
+                                                    <button type="button" class="btn btn-info btn-sm edit-user-btn" data-toggle="modal" data-target="#userFormModal" aria-label="Edit pengguna {{ $user->name }}"
+                                                        data-url="{{ route('user.update', $user->id) }}" data-name="{{ $user->name }}" data-email="{{ $user->email }}" data-role-id="{{ $user->role_id }}" data-status="{{ $user->status ? '1' : '0' }}" data-photo="{{ $user->foto ? asset('storage/' . $user->foto) : '' }}">
                                                         <i class="fas fa-edit"></i>
-                                                    </a>
+                                                    </button>
                                                     <button class="btn btn-danger btn-sm delete-user-btn"
                                                         data-toggle="modal" data-target="#deleteUserModal"
-                                                        data-user-id="{{ $user->id }}">
+                                                        data-user-id="{{ $user->id }}" data-url="{{ route('user.destroy', $user->id) }}">
                                                         <i class="fas fa-trash"></i>
                                                     </button>
                                                 </td>
@@ -134,6 +131,19 @@
         @include('include.footerSistem')
     </div>
 
+    @include('user.form-modal')
+    <div class="modal fade" id="userDetailModal" tabindex="-1" aria-labelledby="userDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-navy">
+                    <h5 class="modal-title" id="userDetailModalLabel">Detail User</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body" id="userDetailContent" aria-live="polite"></div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button></div>
+            </div>
+        </div>
+    </div>
     <!-- Modal Hapus User -->
     <div class="modal fade" id="deleteUserModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
@@ -185,15 +195,15 @@
             });
         });
 
-        $('.delete-user-btn').click(function() {
+        $(document).on('click', '.delete-user-btn', function() {
             let userId = $(this).data('user-id');
-            $('#deleteForm').attr('action', "{{ url('user') }}/" + userId);
+            $('#deleteForm').attr('action', $(this).data('url'));
         });
 
-        $('.toggle-status').change(function() {
+        $(document).on('change', '.toggle-status', function() {
             let userId = $(this).data('user-id');
 
-            $.post("{{ url('user') }}/" + userId + "/toggle-status", {
+            $.post($(this).data('url'), {
                 _token: '{{ csrf_token() }}'
             }, function(res) {
                 if (res.success) {
@@ -216,6 +226,8 @@
         });
     </script>
 
+    @include('include.cropperModal')
+    <script src="{{ asset('js/user-modal.js') }}" defer></script>
 </body>
 
 </html>

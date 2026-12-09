@@ -12,11 +12,9 @@
         rel="stylesheet">
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
@@ -85,7 +83,7 @@
                                                 @endif
                                             </td>
                                             <td>
-                                                @if (in_array(strtolower(Auth::user()->role->role_name), ['super admin', 'admin']))
+                                                @if (Auth::user()->role->isAdminPanelRole())
                                                     @if ($lembur->status == 'Menunggu')
                                                         <form action="{{ route('lembur.approve', $lembur->id) }}"
                                                             method="POST" class="d-inline">
@@ -105,7 +103,7 @@
                                                 @if (
                                                     $lembur->status == 'Menunggu' &&
                                                         (strtolower(Auth::user()->role->role_name) == 'pegawai' ||
-                                                            in_array(strtolower(Auth::user()->role->role_name), ['super admin', 'admin'])))
+                                                            Auth::user()->role->isAdminPanelRole()))
                                                     <form action="{{ route('lembur.destroy', $lembur->id) }}"
                                                         method="POST" class="d-inline"
                                                         onsubmit="return confirm('Yakin hapus pengajuan ini?')">

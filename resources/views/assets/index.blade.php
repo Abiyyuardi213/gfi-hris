@@ -10,13 +10,32 @@
     <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap4.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+    <style>
+        #assetModal .select2-container { display: block; width: 100% !important; }
+        #assetModal .select2-container--default .select2-selection--single {
+            height: calc(2.25rem + 2px);
+            border: 1px solid #ced4da;
+            border-radius: .25rem;
+        }
+        #assetModal .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding: .375rem 2rem .375rem .75rem;
+            line-height: 1.5;
+            color: #495057;
+        }
+        #assetModal .select2-container--default .select2-selection--single .select2-selection__arrow {
+            top: 0;
+            right: .375rem;
+            height: 100%;
+        }
+        #assetModal .select2-container--focus .select2-selection--single,
+        #assetModal .select2-container--open .select2-selection--single { border-color: #80bdff; }
+    </style>
 </head>
 
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition layout-top-nav hris-admin-layout">
     <div class="wrapper">
         @include('include.navbarSistem')
-        @include('include.sidebar')
-
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
@@ -34,9 +53,9 @@
                         <div class="card-header">
                             <h3 class="card-title">Daftar Aset Kantor</h3>
                             <div class="card-tools">
-                                <a href="{{ route('assets.create') }}" class="btn btn-primary btn-sm">
+                                <button type="button" class="btn btn-primary btn-sm asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-url="{{ route('assets.create') }}" data-title="Tambah Aset">
                                     <i class="fas fa-plus"></i> Tambah Aset Baru
-                                </a>
+                                </button>
                             </div>
                         </div>
                         <div class="card-body">
@@ -73,14 +92,12 @@
                                             <td>{{ $asset->status }}</td>
                                             <td>{{ $asset->pegawai->nama_lengkap ?? '-' }}</td>
                                             <td>
-                                                <a href="{{ route('assets.show', $asset->id) }}"
-                                                    class="btn btn-info btn-xs">
+                                                <button type="button" class="btn btn-info btn-xs asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-url="{{ route('assets.show', $asset->id) }}" data-title="Detail Aset" aria-label="Detail Aset {{ $asset->nama_aset }}">
                                                     <i class="fas fa-eye"></i>
-                                                </a>
-                                                <a href="{{ route('assets.edit', $asset->id) }}"
-                                                    class="btn btn-warning btn-xs">
+                                                </button>
+                                                <button type="button" class="btn btn-warning btn-xs asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-url="{{ route('assets.edit', $asset->id) }}" data-title="Edit Aset" aria-label="Edit Aset {{ $asset->nama_aset }}">
                                                     <i class="fas fa-pencil-alt"></i>
-                                                </a>
+                                                </button>
                                                 <button type="button" class="btn btn-danger btn-xs"
                                                     onclick="confirmDelete('{{ $asset->id }}')">
                                                     <i class="fas fa-trash"></i>
@@ -102,6 +119,12 @@
             </section>
         </div>
 
+        <div class="modal fade" id="assetModal" tabindex="-1" aria-labelledby="assetModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+                <div class="modal-header bg-navy"><h5 class="modal-title" id="assetModalLabel">Aset</h5><button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button></div>
+                <div class="modal-body p-3" id="assetModalContent" aria-live="polite"></div>
+            </div></div>
+        </div>
         @include('include.footerSistem')
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -133,6 +156,9 @@
                 })
             }
         </script>
+    @include('services.LogoutModal')
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ asset('js/asset-modal.js') }}" defer></script>
 </body>
 
 </html>
