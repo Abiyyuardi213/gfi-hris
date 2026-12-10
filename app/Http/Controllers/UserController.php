@@ -8,15 +8,51 @@ use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::with('role')
-            ->orderBy('created_at', 'asc')
-            ->get();
+        $roleId = $request->query('role_id');
+        $status = $request->query('status');
+        $profil = $request->query('profil');
+        $q = trim((string) $request->query('q', ''));
+
+        $query = User::with([
+            'role',
+            'pegawai.divisi',
+            'pegawai.jabatan',
+            'pegawai.kantor',
+            'kandidat',
+        ])->withCount(['pegawai', 'kandidat']);
+
+        if (!empty($roleId)) {
+            $query->where('role_id', $roleId);
+        }
+
+        if ($status === '1') {
+            $query->where('status', true);
+        } elseif ($status === '0') {
+            $query->where('status', false);
+        }
+
+        if ($profil === 'pegawai') {
+            $query->has('pegawai');
+        } elseif ($profil === 'kandidat') {
+            $query->has('kandidat');
+        } elseif ($profil === 'tanpa_profil') {
+            $query->doesntHave('pegawai')->doesntHave('kandidat');
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('name', 'like', '%' . $q . '%')
+                    ->orWhere('email', 'like', '%' . $q . '%');
+            });
+        }
+
+        $users = $query->orderBy('created_at', 'asc')->get();
 
         $roles = Role::orderBy('role_name')->get();
 
-        return view('user.index', compact('users', 'roles'));
+        return view('user.index', compact('users', 'roles', 'roleId', 'status', 'profil', 'q'));
     }
 
     public function create()

@@ -78,6 +78,53 @@
                         </div>
 
                         <div class="card-body">
+                            <form method="GET" action="{{ route('user.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterRole" class="mb-1 small font-weight-bold">Peran / Role</label>
+                                        <select name="role_id" id="filterRole" class="form-control form-control-sm">
+                                            <option value="">Semua Peran</option>
+                                            @foreach ($roles as $roleOption)
+                                                <option value="{{ $roleOption->id }}" {{ ($roleId ?? '') === (string) $roleOption->id ? 'selected' : '' }}>
+                                                    {{ $roleOption->role_name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterStatus" class="mb-1 small font-weight-bold">Status Akun</label>
+                                        <select name="status" id="filterStatus" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            <option value="1" {{ ($status ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
+                                            <option value="0" {{ ($status ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterProfil" class="mb-1 small font-weight-bold">Keterkaitan Profil</label>
+                                        <select name="profil" id="filterProfil" class="form-control form-control-sm">
+                                            <option value="">Semua User</option>
+                                            <option value="pegawai" {{ ($profil ?? '') === 'pegawai' ? 'selected' : '' }}>Pegawai</option>
+                                            <option value="kandidat" {{ ($profil ?? '') === 'kandidat' ? 'selected' : '' }}>Kandidat</option>
+                                            <option value="tanpa_profil" {{ ($profil ?? '') === 'tanpa_profil' ? 'selected' : '' }}>Tanpa Profil</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Nama / Email</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Nama atau email user...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-12 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($roleId ?? '') !== '' || ($status ?? '') !== '' || ($profil ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('user.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <div class="table-responsive">
                                 <table id="userTable" class="table table-bordered table-striped">
                                     <thead>
@@ -86,6 +133,7 @@
                                             <th>Nama</th>
                                             <th>Email</th>
                                             <th>Role</th>
+                                            <th>Profil</th>
                                             <th>Status</th>
                                             <th>Aksi</th>
                                         </tr>
@@ -97,13 +145,22 @@
                                                 <td>{{ $user->name }}</td>
                                                 <td>{{ $user->email }}</td>
                                                 <td>{{ $user->role->role_name ?? '-' }}</td>
+                                                <td>
+                                                    @if ($user->pegawai_count > 0)
+                                                        <span class="badge badge-primary">Pegawai</span>
+                                                    @elseif ($user->kandidat_count > 0)
+                                                        <span class="badge badge-warning">Kandidat</span>
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                </td>
                                                 <td class="text-center">
                                                     <input type="checkbox" class="toggle-status"
                                                         data-user-id="{{ $user->id }}" data-url="{{ route('user.toggleStatus', $user->id) }}"
                                                         {{ $user->status ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <button type="button" class="btn btn-secondary btn-sm detail-user-btn" data-toggle="modal" data-target="#userDetailModal" data-url="{{ route('user.show', $user->id) }}" aria-label="Detail pengguna {{ $user->name }}">
+                                                    <button type="button" class="btn btn-secondary btn-sm detail-user-btn" data-toggle="modal" data-target="#userDetailModal" data-user-id="{{ $user->id }}" data-url="{{ route('user.show', $user->id) }}" aria-label="Detail pengguna {{ $user->name }}">
                                                         <i class="fas fa-eye"></i>
                                                     </button>
                                                     <button type="button" class="btn btn-info btn-sm edit-user-btn" data-toggle="modal" data-target="#userFormModal" aria-label="Edit pengguna {{ $user->name }}"
@@ -144,6 +201,11 @@
             </div>
         </div>
     </div>
+    @foreach ($users as $user)
+        <template id="user-detail-template-{{ $user->id }}">
+            @include('user.detail-content', ['user' => $user])
+        </template>
+    @endforeach
     <!-- Modal Hapus User -->
     <div class="modal fade" id="deleteUserModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
@@ -227,7 +289,7 @@
     </script>
 
     @include('include.cropperModal')
-    <script src="{{ asset('js/user-modal.js') }}" defer></script>
+    <script src="{{ asset('js/user-modal.js') }}?v={{ filemtime(public_path('js/user-modal.js')) }}" defer></script>
 </body>
 
 </html>

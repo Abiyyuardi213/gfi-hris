@@ -150,18 +150,21 @@
                                                         @disabled($role->isSuperAdmin() || $role->id === auth()->user()->role_id)
                                                         {{ $role->role_status ? 'checked' : '' }}>
                                                 </td>
-                                                <td class="text-center">
-                                                    <button type="button" class="btn btn-warning btn-sm manage-permissions-btn mb-1" data-toggle="modal" data-target="#permissionsModal"
-                                                        data-name="{{ $role->role_name }}" data-url="{{ route('role.permissions.update', $role->id) }}" data-permissions="{{ json_encode($role->getEffectivePermissions()) }}" data-locked="{{ $role->isSuperAdmin() ? 'true' : 'false' }}"><i class="fas fa-key"></i> Hak Akses</button>
+                                                <td class="text-center text-nowrap">
+                                                    <button type="button" class="btn btn-warning btn-sm manage-permissions-btn" data-toggle="modal" data-target="#permissionsModal"
+                                                        title="Hak Akses" aria-label="Hak Akses {{ $role->role_name }}"
+                                                        data-role-id="{{ $role->id }}" data-name="{{ $role->role_name }}" data-url="{{ route('role.permissions.update', $role->id) }}" data-permissions="{{ json_encode($role->getEffectivePermissions()) }}" data-locked="{{ $role->isSuperAdmin() ? 'true' : 'false' }}"><i class="fas fa-key"></i></button>
                                                     @if (!$role->isSuperAdmin())
                                                     <button type="button" class="btn btn-info btn-sm edit-role-btn" data-toggle="modal" data-target="#roleFormModal"
-                                                        data-url="{{ route('role.update', $role->id) }}" data-name="{{ $role->role_name }}" data-description="{{ $role->role_description }}" data-status="{{ $role->role_status ? '1' : '0' }}" data-permissions="{{ json_encode($role->getEffectivePermissions()) }}">
-                                                        <i class="fas fa-edit"></i> Edit
+                                                        title="Edit" aria-label="Edit {{ $role->role_name }}"
+                                                        data-role-id="{{ $role->id }}" data-url="{{ route('role.update', $role->id) }}" data-name="{{ $role->role_name }}" data-description="{{ $role->role_description }}" data-status="{{ $role->role_status ? '1' : '0' }}" data-permissions="{{ json_encode($role->getEffectivePermissions()) }}">
+                                                        <i class="fas fa-edit"></i>
                                                     </button>
-                                                    <button class="btn btn-danger btn-sm delete-role-btn"
+                                                    <button type="button" class="btn btn-danger btn-sm delete-role-btn"
+                                                        title="Hapus" aria-label="Hapus {{ $role->role_name }}"
                                                         data-toggle="modal" data-target="#deleteRoleModal"
                                                         data-role-id="{{ $role->id }}" data-url="{{ route('role.destroy', $role->id) }}">
-                                                        <i class="fas fa-trash"></i> Hapus
+                                                        <i class="fas fa-trash"></i>
                                                     </button>
                                                     @endif
                                                 </td>
@@ -194,7 +197,8 @@
             </form>
         </div></div>
     </div>
-    <script src="{{ asset('js/role-permissions.js') }}" defer></script>
+    <script id="rolePermissionsMap" type="application/json">@json($roles->mapWithKeys(fn ($role) => [$role->id => $role->getEffectivePermissions()]))</script>
+    <script src="{{ asset('js/role-permissions.js') }}?v={{ filemtime(public_path('js/role-permissions.js')) }}" defer></script>
     <!-- Modal Konfirmasi Hapus -->
     <div class="modal fade" id="deleteRoleModal" tabindex="-1" aria-labelledby="deleteRoleModalLabel"
         aria-hidden="true">

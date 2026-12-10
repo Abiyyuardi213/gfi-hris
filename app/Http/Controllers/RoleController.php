@@ -158,6 +158,10 @@ class RoleController extends Controller
 
     private function validatedPermissions(Request $request, ?Role $role = null): array
     {
+        if ($request->boolean('full_control')) {
+            return array_keys(config('permissions'));
+        }
+
         $data = $request->validate([
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['string', Rule::in(array_keys(config('permissions')))],

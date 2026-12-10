@@ -98,6 +98,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         const button = event.target.closest('.detail-user-btn');
         if (!button) return;
+        const template = button.dataset.userId ? document.getElementById('user-detail-template-' + button.dataset.userId) : null;
+        if (template) {
+            if (pendingRequest) pendingRequest.abort();
+            pendingRequest = null;
+            content.removeAttribute('aria-busy');
+            content.replaceChildren(template.content.cloneNode(true));
+            return;
+        }
         if (pendingRequest) pendingRequest.abort();
         const controller = new AbortController();
         pendingRequest = controller;

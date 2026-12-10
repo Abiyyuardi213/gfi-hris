@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="{{ asset('css/admin-topnav.css') }}">
+<link rel="stylesheet" href="{{ asset('css/admin-topnav.css') }}?v={{ filemtime(public_path('css/admin-topnav.css')) }}">
 <nav class="main-header navbar navbar-expand-xl navbar-dark navbar-navy border-bottom-0 shadow-sm hris-navbar" aria-label="Navigasi utama HRIS">
     <div class="container-fluid hris-nav-container">
         <a class="navbar-brand hris-brand" href="{{ strtolower(auth()->user()->role->role_name ?? '') === 'pegawai' ? route('dashboard') : route('admin.dashboard') }}">
