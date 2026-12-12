@@ -53,12 +53,70 @@
                         <div class="card-header">
                             <h3 class="card-title">Daftar Aset Kantor</h3>
                             <div class="card-tools">
-                                <button type="button" class="btn btn-primary btn-sm asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-url="{{ route('assets.create') }}" data-title="Tambah Aset">
+                                <button type="button" class="btn btn-primary btn-sm asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-template-id="asset-create-template" data-url="{{ route('assets.create') }}" data-title="Tambah Aset">
                                     <i class="fas fa-plus"></i> Tambah Aset Baru
                                 </button>
                             </div>
                         </div>
                         <div class="card-body">
+                            <form method="GET" action="{{ route('assets.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterKategori" class="mb-1 small font-weight-bold">Kategori</label>
+                                        <select name="kategori" id="filterKategori" class="form-control form-control-sm">
+                                            <option value="">Semua Kategori</option>
+                                            @foreach (['Elektronik', 'Kendaraan', 'Furniture', 'Alat Tulis', 'Lainnya'] as $kat)
+                                                <option value="{{ $kat }}" {{ ($kategori ?? '') === $kat ? 'selected' : '' }}>{{ $kat }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterKondisi" class="mb-1 small font-weight-bold">Kondisi</label>
+                                        <select name="kondisi" id="filterKondisi" class="form-control form-control-sm">
+                                            <option value="">Semua Kondisi</option>
+                                            @foreach (['Baik', 'Rusak Ringan', 'Rusak Berat', 'Dalam Perbaikan'] as $kon)
+                                                <option value="{{ $kon }}" {{ ($kondisi ?? '') === $kon ? 'selected' : '' }}>{{ $kon }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterStatus" class="mb-1 small font-weight-bold">Status</label>
+                                        <select name="status" id="filterStatus" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            @foreach (['Tersedia', 'Digunakan', 'Dipinjamkan', 'Hilang', 'Dijual/Musnah'] as $st)
+                                                <option value="{{ $st }}" {{ ($status ?? '') === $st ? 'selected' : '' }}>{{ $st }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterPegawai" class="mb-1 small font-weight-bold">Pemegang</label>
+                                        <select name="pegawai_id" id="filterPegawai" class="form-control form-control-sm">
+                                            <option value="">Semua Pemegang</option>
+                                            <option value="gudang" {{ ($pegawaiId ?? '') === 'gudang' ? 'selected' : '' }}>Di Gudang</option>
+                                            @foreach ($pegawais as $peg)
+                                                <option value="{{ $peg->id }}" {{ ($pegawaiId ?? '') === (string) $peg->id ? 'selected' : '' }}>
+                                                    {{ $peg->nama_lengkap }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-8 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Aset</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Kode, nama, merk, SN...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-4 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($kategori ?? '') !== '' || ($kondisi ?? '') !== '' || ($status ?? '') !== '' || ($pegawaiId ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('assets.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <table id="assetsTable" class="table table-bordered table-striped">
                                 <thead>
                                     <tr>
@@ -92,10 +150,10 @@
                                             <td>{{ $asset->status }}</td>
                                             <td>{{ $asset->pegawai->nama_lengkap ?? '-' }}</td>
                                             <td>
-                                                <button type="button" class="btn btn-info btn-xs asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-url="{{ route('assets.show', $asset->id) }}" data-title="Detail Aset" aria-label="Detail Aset {{ $asset->nama_aset }}">
+                                                <button type="button" class="btn btn-info btn-xs asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-template-id="asset-detail-template-{{ $asset->id }}" data-url="{{ route('assets.show', $asset->id) }}" data-title="Detail Aset" aria-label="Detail Aset {{ $asset->nama_aset }}">
                                                     <i class="fas fa-eye"></i>
                                                 </button>
-                                                <button type="button" class="btn btn-warning btn-xs asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-url="{{ route('assets.edit', $asset->id) }}" data-title="Edit Aset" aria-label="Edit Aset {{ $asset->nama_aset }}">
+                                                <button type="button" class="btn btn-warning btn-xs asset-modal-trigger" data-toggle="modal" data-target="#assetModal" data-template-id="asset-edit-template-{{ $asset->id }}" data-url="{{ route('assets.edit', $asset->id) }}" data-title="Edit Aset" aria-label="Edit Aset {{ $asset->nama_aset }}">
                                                     <i class="fas fa-pencil-alt"></i>
                                                 </button>
                                                 <button type="button" class="btn btn-danger btn-xs"
@@ -125,6 +183,17 @@
                 <div class="modal-body p-3" id="assetModalContent" aria-live="polite"></div>
             </div></div>
         </div>
+        <template id="asset-create-template">
+            @include('assets.create-form', ['pegawais' => $pegawais, 'kode_aset' => $kode_aset])
+        </template>
+        @foreach ($assets as $asset)
+            <template id="asset-detail-template-{{ $asset->id }}">
+                @include('assets.detail-content', ['asset' => $asset])
+            </template>
+            <template id="asset-edit-template-{{ $asset->id }}">
+                @include('assets.edit-form', ['asset' => $asset, 'pegawais' => $pegawais])
+            </template>
+        @endforeach
         @include('include.footerSistem')
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -158,7 +227,7 @@
         </script>
     @include('services.LogoutModal')
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <script src="{{ asset('js/asset-modal.js') }}" defer></script>
+    <script src="{{ asset('js/asset-modal.js') }}?v={{ filemtime(public_path('js/asset-modal.js')) }}" defer></script>
 </body>
 
 </html>

@@ -13,10 +13,48 @@ class AssetController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $assets = Asset::with('pegawai')->latest()->get();
-        return view('assets.index', compact('assets'));
+        $kategori = $request->query('kategori');
+        $kondisi = $request->query('kondisi');
+        $status = $request->query('status');
+        $pegawaiId = $request->query('pegawai_id');
+        $q = trim((string) $request->query('q', ''));
+
+        $query = Asset::with('pegawai');
+
+        if (!empty($kategori)) {
+            $query->where('kategori', $kategori);
+        }
+
+        if (!empty($kondisi)) {
+            $query->where('kondisi', $kondisi);
+        }
+
+        if (!empty($status)) {
+            $query->where('status', $status);
+        }
+
+        if ($pegawaiId === 'gudang') {
+            $query->whereNull('pegawai_id');
+        } elseif (!empty($pegawaiId)) {
+            $query->where('pegawai_id', $pegawaiId);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('kode_aset', 'like', '%' . $q . '%')
+                    ->orWhere('nama_aset', 'like', '%' . $q . '%')
+                    ->orWhere('merk_model', 'like', '%' . $q . '%')
+                    ->orWhere('nomor_seri', 'like', '%' . $q . '%');
+            });
+        }
+
+        $assets = $query->latest()->get();
+        $pegawais = Pegawai::orderBy('nama_lengkap')->get();
+        $kode_aset = $this->nextKodeAset();
+
+        return view('assets.index', compact('assets', 'pegawais', 'kode_aset', 'kategori', 'kondisi', 'status', 'pegawaiId', 'q'));
     }
 
     /**
@@ -25,22 +63,21 @@ class AssetController extends Controller
     public function create()
     {
         $pegawais = Pegawai::orderBy('nama_lengkap')->get();
-        // Generate Auto Code: INV/YYYY/00X
+        $kode_aset = $this->nextKodeAset();
+
+        return view(request()->ajax() ? 'assets.create-form' : 'assets.create', compact('pegawais', 'kode_aset'));
+    }
+
+    private function nextKodeAset(): string
+    {
         $year = date('Y');
         $lastAsset = Asset::where('kode_aset', 'like', 'INV/' . $year . '/%')
             ->orderBy('kode_aset', 'desc')
             ->first();
 
-        if ($lastAsset) {
-            $lastNumber = (int) substr($lastAsset->kode_aset, -3);
-            $newNumber = $lastNumber + 1;
-        } else {
-            $newNumber = 1;
-        }
+        $newNumber = $lastAsset ? ((int) substr($lastAsset->kode_aset, -3) + 1) : 1;
 
-        $kode_aset = 'INV/' . $year . '/' . sprintf('%03d', $newNumber);
-
-        return view(request()->ajax() ? 'assets.create-form' : 'assets.create', compact('pegawais', 'kode_aset'));
+        return 'INV/' . $year . '/' . sprintf('%03d', $newNumber);
     }
 
     /**

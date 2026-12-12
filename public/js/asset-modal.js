@@ -4,12 +4,25 @@ document.addEventListener('DOMContentLoaded', function () {
     const modal = window.jQuery('#assetModal');
     let pending = null;
     let saving = false;
-    async function load(url, title) {
+    function initSelect2() {
+        if (window.jQuery && window.jQuery.fn.select2) {
+            window.jQuery(content).find('.select2').select2({ dropdownParent: modal, width: '100%' });
+        }
+    }
+    async function load(url, title, templateId) {
         if (saving) return;
         if (pending) pending.abort();
+        pending = null;
+        document.getElementById('assetModalLabel').textContent = title;
+        const template = templateId ? document.getElementById(templateId) : null;
+        if (template) {
+            content.removeAttribute('aria-busy');
+            content.replaceChildren(template.content.cloneNode(true));
+            initSelect2();
+            return;
+        }
         const controller = new AbortController();
         pending = controller;
-        document.getElementById('assetModalLabel').textContent = title;
         content.textContent = 'Memuat data aset...';
         content.setAttribute('aria-busy', 'true');
         try {
@@ -21,9 +34,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const html = await response.text();
             if (pending !== controller) return;
             content.innerHTML = html;
-            if (window.jQuery.fn.select2) {
-                window.jQuery(content).find('.select2').select2({ dropdownParent: modal, width: '100%' });
-            }
+            initSelect2();
         } catch (error) {
             if (error.name === 'AbortError' || pending !== controller) return;
             content.textContent = '';
@@ -41,7 +52,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     document.addEventListener('click', function (event) {
         const button = event.target.closest('.asset-modal-trigger');
-        if (button) load(button.dataset.url, button.dataset.title);
+        if (button) load(button.dataset.url, button.dataset.title, button.dataset.templateId);
     });
     content.addEventListener('change', function (event) {
         if (!event.target.matches('.custom-file-input')) return;

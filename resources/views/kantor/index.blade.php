@@ -96,12 +96,58 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Kantor</h3>
-                            <button type="button" class="btn btn-primary btn-sm ml-auto kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-url="{{ route('kantor.create') }}" data-title="Tambah Kantor">
+                            <button type="button" class="btn btn-primary btn-sm ml-auto kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-template-id="kantor-create-template" data-url="{{ route('kantor.create') }}" data-title="Tambah Kantor">
                                 <i class="fas fa-plus"></i> Tambah Kantor
                             </button>
                         </div>
 
                         <div class="card-body">
+                            <form method="GET" action="{{ route('kantor.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterTipe" class="mb-1 small font-weight-bold">Tipe Kantor</label>
+                                        <select name="tipe_kantor" id="filterTipe" class="form-control form-control-sm">
+                                            <option value="">Semua Tipe</option>
+                                            <option value="Pusat" {{ ($tipe ?? '') === 'Pusat' ? 'selected' : '' }}>Pusat</option>
+                                            <option value="Cabang" {{ ($tipe ?? '') === 'Cabang' ? 'selected' : '' }}>Cabang</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterKota" class="mb-1 small font-weight-bold">Kota</label>
+                                        <select name="kota_id" id="filterKota" class="form-control form-control-sm">
+                                            <option value="">Semua Kota</option>
+                                            @foreach ($kotas as $kotaOption)
+                                                <option value="{{ $kotaOption->id }}" {{ ($kotaId ?? '') === (string) $kotaOption->id ? 'selected' : '' }}>
+                                                    {{ $kotaOption->kota }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterStatus" class="mb-1 small font-weight-bold">Status</label>
+                                        <select name="status" id="filterStatus" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            <option value="1" {{ ($status ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
+                                            <option value="0" {{ ($status ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Kantor</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Kode, nama, alamat...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-12 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($tipe ?? '') !== '' || ($kotaId ?? '') !== '' || ($status ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('kantor.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <div class="table-responsive">
                                 <table id="kantorTable" class="table table-bordered table-striped text-sm">
                                     <thead>
@@ -150,10 +196,10 @@
                                                         {{ $kantor->status ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <button type="button" class="btn btn-default btn-xs kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-url="{{ route('kantor.show', $kantor->id) }}" data-title="Detail Kantor" aria-label="Detail Kantor {{ $kantor->nama_kantor }}">
+                                                    <button type="button" class="btn btn-default btn-xs kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-template-id="kantor-detail-template-{{ $kantor->id }}" data-url="{{ route('kantor.show', $kantor->id) }}" data-title="Detail Kantor" aria-label="Detail Kantor {{ $kantor->nama_kantor }}">
                                                         <i class="fas fa-eye"></i>
                                                     </button>
-                                                    <button type="button" class="btn btn-info btn-xs kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-url="{{ route('kantor.edit', $kantor->id) }}" data-title="Edit Kantor" aria-label="Edit Kantor {{ $kantor->nama_kantor }}">
+                                                    <button type="button" class="btn btn-info btn-xs kantor-modal-trigger" data-toggle="modal" data-target="#kantorModal" data-template-id="kantor-edit-template-{{ $kantor->id }}" data-url="{{ route('kantor.edit', $kantor->id) }}" data-title="Edit Kantor" aria-label="Edit Kantor {{ $kantor->nama_kantor }}">
                                                         <i class="fas fa-edit"></i>
                                                     </button>
                                                     <button type="button" class="btn btn-danger btn-xs"
@@ -186,6 +232,17 @@
                 <div class="modal-body" id="kantorModalContent" aria-live="polite"></div>
             </div></div>
         </div>
+        <template id="kantor-create-template">
+            @include('kantor.create-form', ['kotas' => $kotas])
+        </template>
+        @foreach ($kantors as $kantor)
+            <template id="kantor-detail-template-{{ $kantor->id }}">
+                @include('kantor.detail-content', ['kantor' => $kantor])
+            </template>
+            <template id="kantor-edit-template-{{ $kantor->id }}">
+                @include('kantor.edit-form', ['kantor' => $kantor, 'kotas' => $kotas])
+            </template>
+        @endforeach
         @include('include.footerSistem')
     </div>
 

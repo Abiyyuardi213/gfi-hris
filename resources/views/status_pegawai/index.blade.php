@@ -75,12 +75,39 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Status Pegawai</h3>
-                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('status-pegawai.create') }}" data-title="Tambah Status Pegawai">
+                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="status-pegawai-create-template" data-url="{{ route('status-pegawai.create') }}" data-title="Tambah Status Pegawai">
                                 <i class="fas fa-plus"></i> Tambah Status
                             </button>
                         </div>
 
                         <div class="card-body">
+                            <form method="GET" action="{{ route('status-pegawai.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterAktif" class="mb-1 small font-weight-bold">Status Aktif</label>
+                                        <select name="is_aktif" id="filterAktif" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            <option value="1" {{ ($isAktif ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
+                                            <option value="0" {{ ($isAktif ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-7 col-sm-6 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Status Pegawai</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Kode, nama status, atau keterangan...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-12 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($isAktif ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('status-pegawai.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <div class="table-responsive">
                                 <table id="statusTable" class="table table-bordered table-striped">
                                     <thead>
@@ -106,9 +133,9 @@
                                                         {{ $status->is_aktif ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('status-pegawai.show', $status->id) }}" data-title="Detail Status Pegawai" aria-label="Detail Status Pegawai"><i class="fas fa-eye" aria-hidden="true"></i></button>
+                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="status-pegawai-detail-template-{{ $status->id }}" data-url="{{ route('status-pegawai.show', $status->id) }}" data-title="Detail Status Pegawai" aria-label="Detail Status Pegawai"><i class="fas fa-eye" aria-hidden="true"></i></button>
 <button type="button"
-                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('status-pegawai.edit', $status->id) }}" data-title="Edit Status Pegawai">
+                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="status-pegawai-edit-template-{{ $status->id }}" data-url="{{ route('status-pegawai.edit', $status->id) }}" data-title="Edit Status Pegawai">
                                                         <i class="fas fa-edit"></i>
                                                     </button>
                                                     <button type="button" class="btn btn-danger btn-sm"
@@ -135,6 +162,17 @@
             </section>
         </div>
 
+        <template id="status-pegawai-create-template">
+            @include('status_pegawai.create-form')
+        </template>
+        @foreach ($statuses as $status)
+            <template id="status-pegawai-detail-template-{{ $status->id }}">
+                @include('status_pegawai.detail-content', ['status' => $status])
+            </template>
+            <template id="status-pegawai-edit-template-{{ $status->id }}">
+                @include('status_pegawai.edit-form', ['status' => $status])
+            </template>
+        @endforeach
         @include('include.masterDataModal')
         @include('include.footerSistem')
     </div>

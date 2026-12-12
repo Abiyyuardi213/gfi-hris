@@ -31,7 +31,7 @@
                                         </li>
                                     </ul>
 
-                                    <button type="button" class="btn btn-primary btn-block kantor-modal-trigger" data-url="{{ route('kantor.edit', $kantor->id) }}" data-title="Edit Kantor"><b>Edit Kantor</b></button>
+                                    <button type="button" class="btn btn-primary btn-block kantor-modal-trigger" data-template-id="kantor-edit-template-{{ $kantor->id }}" data-url="{{ route('kantor.edit', $kantor->id) }}" data-title="Edit Kantor"><b>Edit Kantor</b></button>
                                     <button type="button" class="btn btn-default btn-block" data-dismiss="modal"><b>Tutup</b></button>
                                 </div>
                             </div>

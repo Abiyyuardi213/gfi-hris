@@ -7,10 +7,29 @@ use Illuminate\Http\Request;
 
 class ShiftKerjaController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $shifts = ShiftKerja::orderBy('created_at', 'asc')->get();
-        return view('shift-kerja.index', compact('shifts'));
+        $status = $request->query('status');
+        $q = trim((string) $request->query('q', ''));
+
+        $query = ShiftKerja::query();
+
+        if ($status === '1') {
+            $query->where('status', true);
+        } elseif ($status === '0') {
+            $query->where('status', false);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('kode_shift', 'like', '%' . $q . '%')
+                    ->orWhere('nama_shift', 'like', '%' . $q . '%');
+            });
+        }
+
+        $shifts = $query->orderBy('created_at', 'asc')->get();
+
+        return view('shift-kerja.index', compact('shifts', 'status', 'q'));
     }
 
     public function create()

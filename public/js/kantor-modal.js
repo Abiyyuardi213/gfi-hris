@@ -20,13 +20,27 @@ document.addEventListener('DOMContentLoaded', function () {
         if (Number.isFinite(radius) && radius > 0) L.circle([latitude, longitude], { color: 'red', fillOpacity: .2, radius: radius }).addTo(map);
         map.invalidateSize();
     }
-    async function load(url, title) {
+    function initSelect2() {
+        if (window.jQuery && window.jQuery.fn.select2) {
+            window.jQuery(content).find('.select2').select2({ dropdownParent: modal, width: '100%', placeholder: '-- Pilih Kota --', allowClear: true });
+        }
+    }
+    async function load(url, title, templateId) {
         if (saving) return;
         if (pending) pending.abort();
-        const controller = new AbortController();
-        pending = controller;
+        pending = null;
         document.getElementById('kantorModalLabel').textContent = title;
         clearMap();
+        const template = templateId ? document.getElementById(templateId) : null;
+        if (template) {
+            content.removeAttribute('aria-busy');
+            content.replaceChildren(template.content.cloneNode(true));
+            if (modal.hasClass('show')) initializeMap();
+            initSelect2();
+            return;
+        }
+        const controller = new AbortController();
+        pending = controller;
         content.textContent = 'Memuat data kantor...';
         content.setAttribute('aria-busy', 'true');
         try {
@@ -39,9 +53,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (pending !== controller) return;
             content.innerHTML = html;
             if (modal.hasClass('show')) initializeMap();
-            if (window.jQuery.fn.select2) {
-                window.jQuery(content).find('.select2').select2({ dropdownParent: modal, width: '100%', placeholder: '-- Pilih Kota --', allowClear: true });
-            }
+            initSelect2();
         } catch (error) {
             if (error.name === 'AbortError' || pending !== controller) return;
             content.textContent = '';
@@ -59,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     document.addEventListener('click', function (event) {
         const button = event.target.closest('.kantor-modal-trigger');
-        if (button) load(button.dataset.url, button.dataset.title);
+        if (button) load(button.dataset.url, button.dataset.title, button.dataset.templateId);
     });
     content.addEventListener('submit', async function (event) {
         const form = event.target.closest('#kantorForm');

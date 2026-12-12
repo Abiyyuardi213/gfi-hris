@@ -7,11 +7,30 @@ use Illuminate\Http\Request;
 
 class StatusPegawaiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $statuses = StatusPegawai::orderBy('created_at', 'asc')->get();
+        $isAktif = $request->query('is_aktif');
+        $q = trim((string) $request->query('q', ''));
 
-        return view('status_pegawai.index', compact('statuses'));
+        $query = StatusPegawai::query();
+
+        if ($isAktif === '1') {
+            $query->where('is_aktif', true);
+        } elseif ($isAktif === '0') {
+            $query->where('is_aktif', false);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('kode_status', 'like', '%' . $q . '%')
+                    ->orWhere('nama_status', 'like', '%' . $q . '%')
+                    ->orWhere('keterangan', 'like', '%' . $q . '%');
+            });
+        }
+
+        $statuses = $query->orderBy('created_at', 'asc')->get();
+
+        return view('status_pegawai.index', compact('statuses', 'isAktif', 'q'));
     }
 
     public function create()

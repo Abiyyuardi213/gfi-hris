@@ -88,7 +88,7 @@
                                     <div class="row mt-3">
                                         <div class="col-12">
                                             <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
-                                            <button type="button" class="btn btn-warning float-right asset-modal-trigger" data-url="{{ route('assets.edit', $asset->id) }}" data-title="Edit Aset">Edit Data</button>
+                                            <button type="button" class="btn btn-warning float-right asset-modal-trigger" data-template-id="asset-edit-template-{{ $asset->id }}" data-url="{{ route('assets.edit', $asset->id) }}" data-title="Edit Aset">Edit Data</button>
                                         </div>
                                     </div>
                                 </div>

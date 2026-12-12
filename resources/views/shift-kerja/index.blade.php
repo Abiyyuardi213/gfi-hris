@@ -76,12 +76,39 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Shift Kerja</h3>
-                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('shift-kerja.create') }}" data-title="Tambah Shift Kerja">
+                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="shift-kerja-create-template" data-url="{{ route('shift-kerja.create') }}" data-title="Tambah Shift Kerja">
                                 <i class="fas fa-plus"></i> Tambah Shift
                             </button>
                         </div>
 
                         <div class="card-body">
+                            <form method="GET" action="{{ route('shift-kerja.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterStatus" class="mb-1 small font-weight-bold">Status</label>
+                                        <select name="status" id="filterStatus" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            <option value="1" {{ ($status ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
+                                            <option value="0" {{ ($status ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-7 col-sm-6 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Shift Kerja</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Kode atau nama shift...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-12 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($status ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('shift-kerja.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <div class="table-responsive">
                                 <table id="shiftTable" class="table table-bordered table-striped">
                                     <thead>
@@ -110,9 +137,9 @@
                                                         {{ $shift->status ? 'checked' : '' }}>
                                                 </td>
                                                 <td class="text-center">
-                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('shift-kerja.show', $shift->id) }}" data-title="Detail Shift Kerja" aria-label="Detail Shift Kerja"><i class="fas fa-eye" aria-hidden="true"></i></button>
+                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="shift-kerja-detail-template-{{ $shift->id }}" data-url="{{ route('shift-kerja.show', $shift->id) }}" data-title="Detail Shift Kerja" aria-label="Detail Shift Kerja"><i class="fas fa-eye" aria-hidden="true"></i></button>
 <button type="button"
-                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('shift-kerja.edit', $shift->id) }}" data-title="Edit Shift Kerja">
+                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="shift-kerja-edit-template-{{ $shift->id }}" data-url="{{ route('shift-kerja.edit', $shift->id) }}" data-title="Edit Shift Kerja">
                                                         <i class="fas fa-edit"></i>
                                                     </button>
                                                     <button type="button" class="btn btn-danger btn-sm"
@@ -139,6 +166,17 @@
             </section>
         </div>
 
+        <template id="shift-kerja-create-template">
+            @include('shift-kerja.create-form')
+        </template>
+        @foreach ($shifts as $shift)
+            <template id="shift-kerja-detail-template-{{ $shift->id }}">
+                @include('shift-kerja.detail-content', ['shift' => $shift])
+            </template>
+            <template id="shift-kerja-edit-template-{{ $shift->id }}">
+                @include('shift-kerja.edit-form', ['shift' => $shift])
+            </template>
+        @endforeach
         @include('include.masterDataModal')
         @include('include.footerSistem')
     </div>

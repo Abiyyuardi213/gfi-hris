@@ -8,10 +8,43 @@ use Illuminate\Http\Request;
 
 class KantorController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $kantors = Kantor::with('kota')->orderBy('created_at', 'asc')->get();
-        return view('kantor.index', compact('kantors'));
+        $tipe = $request->query('tipe_kantor');
+        $kotaId = $request->query('kota_id');
+        $status = $request->query('status');
+        $q = trim((string) $request->query('q', ''));
+
+        $query = Kantor::with('kota');
+
+        if (in_array($tipe, ['Pusat', 'Cabang'], true)) {
+            $query->where('tipe_kantor', $tipe);
+        }
+
+        if (!empty($kotaId)) {
+            $query->where('kota_id', $kotaId);
+        }
+
+        if ($status === '1') {
+            $query->where('status', true);
+        } elseif ($status === '0') {
+            $query->where('status', false);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('kode_kantor', 'like', '%' . $q . '%')
+                    ->orWhere('nama_kantor', 'like', '%' . $q . '%')
+                    ->orWhere('alamat', 'like', '%' . $q . '%')
+                    ->orWhere('no_telp', 'like', '%' . $q . '%')
+                    ->orWhere('email', 'like', '%' . $q . '%');
+            });
+        }
+
+        $kantors = $query->orderBy('created_at', 'asc')->get();
+        $kotas = Kota::orderBy('kota')->get();
+
+        return view('kantor.index', compact('kantors', 'kotas', 'tipe', 'kotaId', 'status', 'q'));
     }
 
     public function create()

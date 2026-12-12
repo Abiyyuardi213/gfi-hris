@@ -74,12 +74,39 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Divisi</h3>
-                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('divisi.create') }}" data-title="Tambah Divisi">
+                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="divisi-create-template" data-url="{{ route('divisi.create') }}" data-title="Tambah Divisi">
                                 <i class="fas fa-plus"></i> Tambah Divisi
                             </button>
                         </div>
 
                         <div class="card-body">
+                            <form method="GET" action="{{ route('divisi.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterStatus" class="mb-1 small font-weight-bold">Status</label>
+                                        <select name="status" id="filterStatus" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            <option value="1" {{ ($status ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
+                                            <option value="0" {{ ($status ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-7 col-sm-6 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Divisi</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Kode, nama divisi, atau deskripsi...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-12 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($status ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('divisi.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <div class="table-responsive">
                                 <table id="divisiTable" class="table table-bordered table-striped">
                                     <thead>
@@ -113,9 +140,9 @@
                                                 <td class="text-center">
 
 
-                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('divisi.show', $divisi->id) }}" data-title="Detail Divisi" aria-label="Detail Divisi"><i class="fas fa-eye" aria-hidden="true"></i></button>
+                                                    <button type="button" class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="divisi-detail-template-{{ $divisi->id }}" data-url="{{ route('divisi.show', $divisi->id) }}" data-title="Detail Divisi" aria-label="Detail Divisi"><i class="fas fa-eye" aria-hidden="true"></i></button>
 <button type="button"
-                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('divisi.edit', $divisi->id) }}" data-title="Edit Divisi">
+                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="divisi-edit-template-{{ $divisi->id }}" data-url="{{ route('divisi.edit', $divisi->id) }}" data-title="Edit Divisi">
                                                         <i class="fas fa-edit"></i>
                                                     </button>
 
@@ -142,6 +169,17 @@
             </section>
         </div>
 
+        <template id="divisi-create-template">
+            @include('divisi.create-form')
+        </template>
+        @foreach ($divisis as $divisi)
+            <template id="divisi-detail-template-{{ $divisi->id }}">
+                @include('divisi.detail-content', ['divisi' => $divisi])
+            </template>
+            <template id="divisi-edit-template-{{ $divisi->id }}">
+                @include('divisi.edit-form', ['divisi' => $divisi])
+            </template>
+        @endforeach
         @include('include.masterDataModal')
         @include('include.footerSistem')
     </div>

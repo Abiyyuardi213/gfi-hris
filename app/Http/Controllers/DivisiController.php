@@ -8,11 +8,30 @@ use Illuminate\Http\Request;
 
 class DivisiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $divisis = Divisi::orderBy('created_at', 'asc')->get();
+        $status = $request->query('status');
+        $q = trim((string) $request->query('q', ''));
 
-        return view('divisi.index', compact('divisis'));
+        $query = Divisi::query();
+
+        if ($status === '1') {
+            $query->where('status', true);
+        } elseif ($status === '0') {
+            $query->where('status', false);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('kode_divisi', 'like', '%' . $q . '%')
+                    ->orWhere('nama_divisi', 'like', '%' . $q . '%')
+                    ->orWhere('deskripsi', 'like', '%' . $q . '%');
+            });
+        }
+
+        $divisis = $query->orderBy('created_at', 'asc')->get();
+
+        return view('divisi.index', compact('divisis', 'status', 'q'));
     }
 
     public function create()

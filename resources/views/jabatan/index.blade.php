@@ -76,12 +76,50 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Jabatan</h3>
-                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('jabatan.create') }}" data-title="Tambah Jabatan">
+                            <button type="button"  class="btn btn-primary btn-sm ml-auto master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="jabatan-create-template" data-url="{{ route('jabatan.create') }}" data-title="Tambah Jabatan">
                                 <i class="fas fa-plus"></i> Tambah Jabatan
                             </button>
                         </div>
 
                         <div class="card-body">
+                            <form method="GET" action="{{ route('jabatan.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterDivisi" class="mb-1 small font-weight-bold">Divisi</label>
+                                        <select name="divisi_id" id="filterDivisi" class="form-control form-control-sm">
+                                            <option value="">Semua Divisi</option>
+                                            @foreach ($allDivisis as $divisiOption)
+                                                <option value="{{ $divisiOption->id }}" {{ ($divisiId ?? '') === (string) $divisiOption->id ? 'selected' : '' }}>
+                                                    {{ $divisiOption->nama_divisi }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterStatus" class="mb-1 small font-weight-bold">Status</label>
+                                        <select name="status" id="filterStatus" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            <option value="1" {{ ($status ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
+                                            <option value="0" {{ ($status ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-5 col-sm-8 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Jabatan</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="Kode, nama jabatan, atau deskripsi...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-4 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($divisiId ?? '') !== '' || ($status ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('jabatan.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <div class="table-responsive">
                                 <table id="jabatanTable" class="table table-bordered table-striped">
                                     <thead>
@@ -111,11 +149,11 @@
                                                 </td>
                                                 <td class="text-center">
                                                     <button type="button"
-                                                        class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('jabatan.show', $jabatan->id) }}" data-title="Detail Jabatan">
+                                                        class="btn btn-secondary btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="jabatan-detail-template-{{ $jabatan->id }}" data-url="{{ route('jabatan.show', $jabatan->id) }}" data-title="Detail Jabatan">
                                                         <i class="fas fa-eye"></i>
                                                     </button>
                                                     <button type="button"
-                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-url="{{ route('jabatan.edit', $jabatan->id) }}" data-title="Edit Jabatan">
+                                                        class="btn btn-info btn-sm master-modal-trigger" data-toggle="modal" data-target="#masterDataModal" data-template-id="jabatan-edit-template-{{ $jabatan->id }}" data-url="{{ route('jabatan.edit', $jabatan->id) }}" data-title="Edit Jabatan">
                                                         <i class="fas fa-edit"></i>
                                                     </button>
                                                     <button type="button" class="btn btn-danger btn-sm"
@@ -142,6 +180,17 @@
             </section>
         </div>
 
+        <template id="jabatan-create-template">
+            @include('jabatan.create-form', ['divisis' => $divisis])
+        </template>
+        @foreach ($jabatans as $jabatan)
+            <template id="jabatan-detail-template-{{ $jabatan->id }}">
+                @include('jabatan.detail-content', ['jabatan' => $jabatan])
+            </template>
+            <template id="jabatan-edit-template-{{ $jabatan->id }}">
+                @include('jabatan.edit-form', ['jabatan' => $jabatan, 'divisis' => $divisis])
+            </template>
+        @endforeach
         @include('include.masterDataModal')
         @include('include.footerSistem')
     </div>

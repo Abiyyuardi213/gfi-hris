@@ -8,4 +8,4 @@
 <dt class="col-sm-4">Dibuat</dt><dd class="col-sm-8">{{ $jabatan->created_at?->format('d M Y H:i') ?? '-' }}</dd>
 <dt class="col-sm-4">Terakhir Diubah</dt><dd class="col-sm-8">{{ $jabatan->updated_at?->format('d M Y H:i') ?? '-' }}</dd>
 </dl>
-<div class="text-right border-top pt-3 mt-3"><button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button> <button type="button" class="btn btn-primary master-modal-trigger" data-url="{{ route('jabatan.edit', $jabatan->id) }}" data-title="Edit Jabatan">Edit Data</button></div>
+<div class="text-right border-top pt-3 mt-3"><button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button> <button type="button" class="btn btn-primary master-modal-trigger" data-template-id="jabatan-edit-template-{{ $jabatan->id }}" data-url="{{ route('jabatan.edit', $jabatan->id) }}" data-title="Edit Jabatan">Edit Data</button></div>

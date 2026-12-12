@@ -8,13 +8,37 @@ use Illuminate\Http\Request;
 
 class JabatanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $jabatans = Jabatan::with('divisi')
-            ->orderBy('created_at', 'asc')
-            ->get();
+        $divisiId = $request->query('divisi_id');
+        $status = $request->query('status');
+        $q = trim((string) $request->query('q', ''));
 
-        return view('jabatan.index', compact('jabatans'));
+        $query = Jabatan::with('divisi');
+
+        if (!empty($divisiId)) {
+            $query->where('divisi_id', $divisiId);
+        }
+
+        if ($status === '1') {
+            $query->where('status', true);
+        } elseif ($status === '0') {
+            $query->where('status', false);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('kode_jabatan', 'like', '%' . $q . '%')
+                    ->orWhere('nama_jabatan', 'like', '%' . $q . '%')
+                    ->orWhere('deskripsi', 'like', '%' . $q . '%');
+            });
+        }
+
+        $jabatans = $query->orderBy('created_at', 'asc')->get();
+        $allDivisis = Divisi::orderBy('nama_divisi')->get();
+        $divisis = Divisi::where('status', true)->orderBy('nama_divisi')->get();
+
+        return view('jabatan.index', compact('jabatans', 'allDivisis', 'divisis', 'divisiId', 'status', 'q'));
     }
 
     public function create()
