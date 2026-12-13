@@ -61,20 +61,7 @@
                                             <tr>
                                                 <td>{{ $index + 1 }}</td>
                                                 <td><span class="badge badge-info">{{ $pegawai->nip }}</span></td>
-                                                <td>
-                                                    <div class="d-flex align-items-center">
-                                                        @if ($pegawai->foto)
-                                                            <img src="{{ Storage::url($pegawai->foto) }}" alt="Foto"
-                                                                class="img-circle mr-2"
-                                                                style="width: 30px; height: 30px; object-fit: cover">
-                                                        @else
-                                                            <img src="{{ asset('image/default-user.png') }}"
-                                                                alt="Foto" class="img-circle mr-2"
-                                                                style="width: 30px; height: 30px; object-fit: cover">
-                                                        @endif
-                                                        {{ $pegawai->nama_lengkap }}
-                                                    </div>
-                                                </td>
+                                                <td>{{ $pegawai->nama_lengkap }}</td>
                                                 <td>{{ $pegawai->jabatan->nama_jabatan ?? '-' }}</td>
                                                 <td>{{ $pegawai->divisi->nama_divisi ?? '-' }}</td>
                                                 <td>
