@@ -165,6 +165,18 @@
                                                     </p>
                                                     <hr>
 
+                                                    @if ($pegawai->masa_kontrak)
+                                                        <strong><i class="fas fa-hourglass-half mr-1"></i> Masa Kontrak</strong>
+                                                        <p class="text-muted">{{ $pegawai->masa_kontrak }} Bulan</p>
+                                                        <hr>
+                                                    @endif
+
+                                                    @if ($pegawai->tanggal_kontrak_habis)
+                                                        <strong><i class="fas fa-calendar-alt mr-1"></i> Tanggal Kontrak Habis</strong>
+                                                        <p class="text-muted">{{ $pegawai->tanggal_kontrak_habis->format('d F Y') }}</p>
+                                                        <hr>
+                                                    @endif
+
                                                     @if ($pegawai->tanggal_keluar)
                                                         <strong><i class="fas fa-calendar-times mr-1"></i> Tanggal
                                                             Keluar</strong>

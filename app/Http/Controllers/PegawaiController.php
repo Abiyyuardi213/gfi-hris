@@ -19,10 +19,60 @@ class PegawaiController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $pegawais = Pegawai::with(['kantor', 'divisi', 'jabatan', 'statusPegawai', 'user', 'shiftKerja'])->latest()->get();
-        return view('pegawai.index', compact('pegawais'));
+        $kantorId = $request->query('kantor_id');
+        $divisiId = $request->query('divisi_id');
+        $jabatanId = $request->query('jabatan_id');
+        $statusPegawaiId = $request->query('status_pegawai_id');
+        $q = trim((string) $request->query('q', ''));
+
+        $query = Pegawai::with(['kantor', 'divisi', 'jabatan', 'statusPegawai', 'user', 'shiftKerja']);
+
+        if (!empty($kantorId)) {
+            $query->where('kantor_id', $kantorId);
+        }
+
+        if (!empty($divisiId)) {
+            $query->where('divisi_id', $divisiId);
+        }
+
+        if (!empty($jabatanId)) {
+            $query->where('jabatan_id', $jabatanId);
+        }
+
+        if (!empty($statusPegawaiId)) {
+            $query->where('status_pegawai_id', $statusPegawaiId);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('nip', 'like', '%' . $q . '%')
+                    ->orWhere('nik', 'like', '%' . $q . '%')
+                    ->orWhere('nama_lengkap', 'like', '%' . $q . '%')
+                    ->orWhere('email_pribadi', 'like', '%' . $q . '%')
+                    ->orWhere('no_hp', 'like', '%' . $q . '%');
+            });
+        }
+
+        $pegawais = $query->latest()->get();
+        $kantors = Kantor::orderBy('nama_kantor')->get();
+        $divisis = Divisi::orderBy('nama_divisi')->get();
+        $jabatans = Jabatan::orderBy('nama_jabatan')->get();
+        $statusPegawais = StatusPegawai::orderBy('nama_status')->get();
+
+        return view('pegawai.index', compact(
+            'pegawais',
+            'kantors',
+            'divisis',
+            'jabatans',
+            'statusPegawais',
+            'kantorId',
+            'divisiId',
+            'jabatanId',
+            'statusPegawaiId',
+            'q'
+        ));
     }
 
     /**
@@ -57,6 +107,7 @@ class PegawaiController extends Controller
             'agama' => 'nullable|string',
             'status_pernikahan' => 'nullable|string',
             'tanggal_masuk' => 'required|date',
+            'masa_kontrak' => 'nullable|integer|in:' . implode(',', Pegawai::MASA_KONTRAK_OPTIONS),
             'kantor_id' => 'required|exists:kantor,id',
             'divisi_id' => 'required|exists:divisi,id',
             'jabatan_id' => 'required|exists:jabatan,id',
@@ -96,6 +147,7 @@ class PegawaiController extends Controller
             ]);
 
             $validated['user_id'] = $user->id;
+            $validated = $this->applyKontrakData($validated);
 
             Pegawai::create($validated);
 
@@ -147,6 +199,7 @@ class PegawaiController extends Controller
             'agama' => 'nullable|string',
             'status_pernikahan' => 'nullable|string',
             'tanggal_masuk' => 'required|date',
+            'masa_kontrak' => 'nullable|integer|in:' . implode(',', Pegawai::MASA_KONTRAK_OPTIONS),
             'tanggal_keluar' => 'nullable|date',
             'kantor_id' => 'required|exists:kantor,id',
             'divisi_id' => 'required|exists:divisi,id',
@@ -161,6 +214,7 @@ class PegawaiController extends Controller
             $validated['foto'] = $path;
         }
 
+        $validated = $this->applyKontrakData($validated);
         $pegawai->update($validated);
 
         // Update User info if relevant (name/email)? For now keep separate.
@@ -180,5 +234,27 @@ class PegawaiController extends Controller
         }
 
         return redirect()->route('pegawai.index')->with('success', 'Data pegawai berhasil dihapus.');
+    }
+
+    private function applyKontrakData(array $validated): array
+    {
+        $masaKontrak = isset($validated['masa_kontrak']) && $validated['masa_kontrak'] !== ''
+            ? (int) $validated['masa_kontrak']
+            : null;
+
+        $statusPegawai = !empty($validated['status_pegawai_id'])
+            ? StatusPegawai::find($validated['status_pegawai_id'])
+            : null;
+
+        if ($statusPegawai && !Str::contains(strtolower($statusPegawai->nama_status), 'kontrak')) {
+            $masaKontrak = null;
+        }
+
+        $validated['masa_kontrak'] = $masaKontrak;
+        $validated['tanggal_kontrak_habis'] = $masaKontrak
+            ? Pegawai::hitungTanggalKontrakHabis($validated['tanggal_masuk'], $masaKontrak)
+            : null;
+
+        return $validated;
     }
 }

@@ -42,6 +42,69 @@
                         </div>
 
                         <div class="card-body">
+                            <form method="GET" action="{{ route('pegawai.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterKantor" class="mb-1 small font-weight-bold">Kantor</label>
+                                        <select name="kantor_id" id="filterKantor" class="form-control form-control-sm">
+                                            <option value="">Semua Kantor</option>
+                                            @foreach ($kantors as $kantorOption)
+                                                <option value="{{ $kantorOption->id }}" {{ ($kantorId ?? '') === (string) $kantorOption->id ? 'selected' : '' }}>
+                                                    {{ $kantorOption->nama_kantor }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterDivisi" class="mb-1 small font-weight-bold">Divisi</label>
+                                        <select name="divisi_id" id="filterDivisi" class="form-control form-control-sm">
+                                            <option value="">Semua Divisi</option>
+                                            @foreach ($divisis as $divisiOption)
+                                                <option value="{{ $divisiOption->id }}" {{ ($divisiId ?? '') === (string) $divisiOption->id ? 'selected' : '' }}>
+                                                    {{ $divisiOption->nama_divisi }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterJabatan" class="mb-1 small font-weight-bold">Jabatan</label>
+                                        <select name="jabatan_id" id="filterJabatan" class="form-control form-control-sm">
+                                            <option value="">Semua Jabatan</option>
+                                            @foreach ($jabatans as $jabatanOption)
+                                                <option value="{{ $jabatanOption->id }}" {{ ($jabatanId ?? '') === (string) $jabatanOption->id ? 'selected' : '' }}>
+                                                    {{ $jabatanOption->nama_jabatan }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterStatus" class="mb-1 small font-weight-bold">Status Pegawai</label>
+                                        <select name="status_pegawai_id" id="filterStatus" class="form-control form-control-sm">
+                                            <option value="">Semua Status</option>
+                                            @foreach ($statusPegawais as $statusOption)
+                                                <option value="{{ $statusOption->id }}" {{ ($statusPegawaiId ?? '') === (string) $statusOption->id ? 'selected' : '' }}>
+                                                    {{ $statusOption->nama_status }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-8 mb-2">
+                                        <label for="filterQ" class="mb-1 small font-weight-bold">Cari Pegawai</label>
+                                        <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
+                                            value="{{ $q ?? '' }}" placeholder="NIP, NIK, nama...">
+                                    </div>
+                                    <div class="col-md-2 col-sm-4 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if (($kantorId ?? '') !== '' || ($divisiId ?? '') !== '' || ($jabatanId ?? '') !== '' || ($statusPegawaiId ?? '') !== '' || ($q ?? '') !== '')
+                                            <a href="{{ route('pegawai.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
                             <div class="table-responsive">
                                 <table id="pegawaiTable" class="table table-bordered table-striped">
                                     <thead>
@@ -53,6 +116,7 @@
                                             <th>Divisi</th>
                                             <th>Status</th>
                                             <th>Tanggal Masuk</th>
+                                            <th>Habis Kontrak</th>
                                             <th>Aksi</th>
                                         </tr>
                                     </thead>
@@ -73,6 +137,14 @@
                                                     @endif
                                                 </td>
                                                 <td>{{ $pegawai->tanggal_masuk->format('d M Y') }}</td>
+                                                <td>
+                                                    @if ($pegawai->tanggal_kontrak_habis)
+                                                        <span class="badge badge-warning">{{ $pegawai->tanggal_kontrak_habis->format('d M Y') }}</span>
+                                                        <small class="d-block text-muted">{{ $pegawai->masa_kontrak }} bln</small>
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                </td>
                                                 <td class="text-center">
                                                     <a href="{{ route('pegawai.show', $pegawai->id) }}"
                                                         class="btn btn-secondary btn-sm" title="Lihat">

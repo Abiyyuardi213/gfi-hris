@@ -16,6 +16,8 @@ class Pegawai extends Model
     protected $keyType = 'string';
     public $incrementing = false;
 
+    public const MASA_KONTRAK_OPTIONS = [6, 12, 24, 36, 48];
+
     protected $fillable = [
         'user_id',
         'status_pegawai_id',
@@ -36,6 +38,8 @@ class Pegawai extends Model
         'no_hp',
         'email_pribadi',
         'tanggal_masuk',
+        'masa_kontrak',
+        'tanggal_kontrak_habis',
         'tanggal_keluar',
         'foto',
     ];
@@ -43,8 +47,19 @@ class Pegawai extends Model
     protected $casts = [
         'tanggal_lahir' => 'date',
         'tanggal_masuk' => 'date',
+        'masa_kontrak' => 'integer',
+        'tanggal_kontrak_habis' => 'date',
         'tanggal_keluar' => 'date',
     ];
+
+    public static function hitungTanggalKontrakHabis($tanggalMasuk, ?int $masaKontrak): ?string
+    {
+        if (empty($tanggalMasuk) || empty($masaKontrak)) {
+            return null;
+        }
+
+        return \Carbon\Carbon::parse($tanggalMasuk)->addMonthsNoOverflow($masaKontrak)->format('Y-m-d');
+    }
 
     protected static function booted()
     {

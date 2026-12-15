@@ -106,6 +106,22 @@
                                         </div>
                                     </div>
                                 </div>
+
+                                <div class="card card-secondary">
+                                    <div class="card-header">
+                                        <h3 class="card-title">Alamat</h3>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="form-group">
+                                            <label>Alamat sesuai KTP</label>
+                                            <textarea name="alamat_ktp" class="form-control" rows="2">{{ old('alamat_ktp') }}</textarea>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Alamat Domisili</label>
+                                            <textarea name="alamat_domisili" class="form-control" rows="2">{{ old('alamat_domisili') }}</textarea>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- Kepegawaian & Kontak -->
@@ -191,6 +207,29 @@
                                             <small class="text-muted">NIP akan digenerate otomatis berdasarkan tanggal
                                                 ini.</small>
                                         </div>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label for="masa_kontrak">Masa Kontrak</label>
+                                                    <select name="masa_kontrak" id="masa_kontrak" class="form-control">
+                                                        <option value="">-- Non-Kontrak / Tetap --</option>
+                                                        @foreach (\App\Models\Pegawai::MASA_KONTRAK_OPTIONS as $bulan)
+                                                            <option value="{{ $bulan }}" {{ (string) old('masa_kontrak') === (string) $bulan ? 'selected' : '' }}>
+                                                                {{ $bulan }} Bulan
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label for="tanggal_kontrak_habis">Tanggal Kontrak Habis</label>
+                                                    <input type="date" name="tanggal_kontrak_habis" id="tanggal_kontrak_habis"
+                                                        class="form-control" value="{{ old('tanggal_kontrak_habis') }}" readonly>
+                                                    <small class="text-muted">Otomatis dari Tanggal Masuk + Masa Kontrak.</small>
+                                                </div>
+                                            </div>
+                                        </div>
 
                                         <div class="form-group">
                                             <label>No HP</label>
@@ -207,22 +246,6 @@
                                             <input type="file" name="foto"
                                                 class="form-control-file crop-image-input">
                                             <small class="text-muted">Format: JPG, JPEG, PNG. Max: 2MB</small>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="card card-secondary">
-                                    <div class="card-header">
-                                        <h3 class="card-title">Alamat</h3>
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="form-group">
-                                            <label>Alamat sesuai KTP</label>
-                                            <textarea name="alamat_ktp" class="form-control" rows="2">{{ old('alamat_ktp') }}</textarea>
-                                        </div>
-                                        <div class="form-group">
-                                            <label>Alamat Domisili</label>
-                                            <textarea name="alamat_domisili" class="form-control" rows="2">{{ old('alamat_domisili') }}</textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -283,6 +306,7 @@
             });
         });
     </script>
+    <script src="{{ asset('js/pegawai-kontrak.js') }}?v={{ filemtime(public_path('js/pegawai-kontrak.js')) }}" defer></script>
 </body>
 
 
