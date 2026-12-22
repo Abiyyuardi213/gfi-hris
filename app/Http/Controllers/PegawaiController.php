@@ -10,6 +10,7 @@ use App\Models\StatusPegawai;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\ShiftKerja;
+use App\Services\PegawaiExcelService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,6 +21,79 @@ class PegawaiController extends Controller
      * Display a listing of the resource.
      */
     public function index(Request $request)
+    {
+        $kantorId = $request->query('kantor_id');
+        $divisiId = $request->query('divisi_id');
+        $jabatanId = $request->query('jabatan_id');
+        $statusPegawaiId = $request->query('status_pegawai_id');
+        $q = trim((string) $request->query('q', ''));
+
+        $pegawais = $this->buildFilteredQuery($request)->latest()->get();
+        $kantors = Kantor::orderBy('nama_kantor')->get();
+        $divisis = Divisi::orderBy('nama_divisi')->get();
+        $jabatans = Jabatan::orderBy('nama_jabatan')->get();
+        $statusPegawais = StatusPegawai::orderBy('nama_status')->get();
+
+        return view('pegawai.index', compact(
+            'pegawais',
+            'kantors',
+            'divisis',
+            'jabatans',
+            'statusPegawais',
+            'kantorId',
+            'divisiId',
+            'jabatanId',
+            'statusPegawaiId',
+            'q'
+        ));
+    }
+
+    public function exportExcel(Request $request, PegawaiExcelService $excel)
+    {
+        $pegawais = $this->buildFilteredQuery($request)->orderBy('nama_lengkap')->get();
+        $spreadsheet = $excel->buildExportSpreadsheet($pegawais);
+        $tempPath = $excel->writeToTempFile($spreadsheet);
+        $fileName = 'data-pegawai-' . date('Ymd-His') . '.xlsx';
+
+        return response()->download($tempPath, $fileName)->deleteFileAfterSend(true);
+    }
+
+    public function previewImportExcel(Request $request, PegawaiExcelService $excel)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
+        ]);
+
+        try {
+            $preview = $excel->previewFromFile($request->file('file')->getRealPath());
+            return response()->json($preview);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['message' => 'Gagal membaca file Excel: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function importExcel(Request $request, PegawaiExcelService $excel)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
+        ]);
+
+        try {
+            $result = $excel->importFromFile($request->file('file')->getRealPath());
+            return redirect()
+                ->route('pegawai.index')
+                ->with('success', "Import Excel berhasil: {$result['updated']} data pegawai diperbarui, {$result['created']} data pegawai baru ditambahkan.");
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('pegawai.index')
+                ->with('error', 'Import Excel gagal: ' . $e->getMessage());
+        }
+    }
+
+    private function buildFilteredQuery(Request $request)
     {
         $kantorId = $request->query('kantor_id');
         $divisiId = $request->query('divisi_id');
@@ -55,24 +129,7 @@ class PegawaiController extends Controller
             });
         }
 
-        $pegawais = $query->latest()->get();
-        $kantors = Kantor::orderBy('nama_kantor')->get();
-        $divisis = Divisi::orderBy('nama_divisi')->get();
-        $jabatans = Jabatan::orderBy('nama_jabatan')->get();
-        $statusPegawais = StatusPegawai::orderBy('nama_status')->get();
-
-        return view('pegawai.index', compact(
-            'pegawais',
-            'kantors',
-            'divisis',
-            'jabatans',
-            'statusPegawais',
-            'kantorId',
-            'divisiId',
-            'jabatanId',
-            'statusPegawaiId',
-            'q'
-        ));
+        return $query;
     }
 
     /**

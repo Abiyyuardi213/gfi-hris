@@ -36,12 +36,36 @@
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h3 class="card-title">Daftar Pegawai</h3>
-                            <a href="{{ route('pegawai.create') }}" class="btn btn-primary btn-sm ml-auto">
-                                <i class="fas fa-plus"></i> Tambah Pegawai
-                            </a>
+                            <div class="ml-auto">
+                                <a href="{{ route('pegawai.export', request()->query()) }}" class="btn btn-success btn-sm mr-1">
+                                    <i class="fas fa-file-excel"></i> Export Excel
+                                </a>
+                                <button type="button" class="btn btn-info btn-sm mr-1" data-toggle="modal" data-target="#importPegawaiModal">
+                                    <i class="fas fa-file-upload"></i> Import Excel
+                                </button>
+                                <a href="{{ route('pegawai.create') }}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-plus"></i> Tambah Pegawai
+                                </a>
+                            </div>
                         </div>
 
                         <div class="card-body">
+                            @if (session('error'))
+                                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-exclamation-circle mr-1"></i> {{ session('error') }}
+                                    <button type="button" class="close" data-dismiss="alert" aria-label="Tutup">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                            @endif
+                            @if ($errors->any())
+                                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-exclamation-circle mr-1"></i> {{ $errors->first() }}
+                                    <button type="button" class="close" data-dismiss="alert" aria-label="Tutup">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                            @endif
                             <form method="GET" action="{{ route('pegawai.index') }}" class="mb-3">
                                 <div class="row align-items-end">
                                     <div class="col-md-2 col-sm-6 mb-2">
@@ -145,7 +169,7 @@
                                                         <span class="text-muted">-</span>
                                                     @endif
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center text-nowrap">
                                                     <a href="{{ route('pegawai.show', $pegawai->id) }}"
                                                         class="btn btn-secondary btn-sm" title="Lihat">
                                                         <i class="fas fa-eye"></i>
@@ -171,6 +195,84 @@
         </div>
 
         @include('include.footerSistem')
+    </div>
+
+    <!-- Import Excel Modal -->
+    <div class="modal fade" id="importPegawaiModal" tabindex="-1" aria-labelledby="importPegawaiModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <form id="importPegawaiForm" action="{{ route('pegawai.import') }}" data-preview-url="{{ route('pegawai.import-preview') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-content">
+                    <div class="modal-header bg-navy text-white">
+                        <h5 class="modal-title" id="importPegawaiModalLabel">
+                            <i class="fas fa-file-excel mr-1"></i> Import / Update Data Pegawai (Excel)
+                        </h5>
+                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info mb-3">
+                            <strong>Panduan Import &amp; Update Massal:</strong>
+                            <ol class="mb-0 pl-3 mt-1">
+                                <li>Klik <strong>Export Excel</strong> untuk mengunduh data pegawai saat ini (beserta sheet <em>Referensi Master</em>).</li>
+                                <li>Edit data pegawai langsung di Excel. <strong>Jangan ubah kolom <code>id</code></strong> agar data pegawai yang bersangkutan diperbarui/ditimpa saat di-import ulang (kosongkan <code>id</code> untuk menambah pegawai baru).</li>
+                                <li>Pilih file `.xlsx` / `.xls` / `.csv` di bawah untuk melihat <strong>Preview Perubahan</strong> sebelum menyimpan.</li>
+                            </ol>
+                        </div>
+                        <div class="form-group">
+                            <label for="importPegawaiFile">File Excel (.xlsx / .xls / .csv) <span class="text-danger">*</span></label>
+                            <div id="importDropzone" class="border p-4 text-center bg-light" style="border-style: dashed !important; border-width: 2px !important; cursor: pointer;">
+                                <input type="file" name="file" id="importPegawaiFile" class="d-none" accept=".xlsx,.xls,.csv" required>
+                                <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2" aria-hidden="true"></i>
+                                <p class="mb-1 font-weight-bold" id="importDropzoneTitle">Tarik &amp; lepas file Excel di sini, atau klik untuk memilih file</p>
+                                <small class="text-muted d-block" id="importSelectedFileName">Format: .xlsx, .xls, .csv (maks. 10MB) — Preview tampil otomatis.</small>
+                            </div>
+                        </div>
+
+                        <div id="importPreviewStatus" class="alert alert-secondary mb-2" hidden>
+                            <i class="fas fa-spinner fa-spin mr-1"></i> Membaca dan memvalidasi isi file Excel...
+                        </div>
+                        <div id="importPreviewError" class="alert alert-danger mb-2" role="alert" hidden></div>
+
+                        <div id="importPreviewContainer" hidden>
+                            <div class="d-flex flex-wrap align-items-center mb-2" style="gap: 8px;">
+                                <span class="badge badge-secondary p-2">Total Baris: <strong id="previewCountTotal">0</strong></span>
+                                <span class="badge badge-info p-2">Akan Diperbarui: <strong id="previewCountUpdate">0</strong></span>
+                                <span class="badge badge-success p-2">Data Baru: <strong id="previewCountCreate">0</strong></span>
+                                <span class="badge badge-danger p-2">Error: <strong id="previewCountError">0</strong></span>
+                            </div>
+                            <div class="table-responsive" style="max-height: 360px;">
+                                <table class="table table-bordered table-sm table-striped mb-0">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th class="text-center">Baris</th>
+                                            <th class="text-center">Aksi</th>
+                                            <th>NIP</th>
+                                            <th>NIK</th>
+                                            <th>Nama Lengkap</th>
+                                            <th>Jabatan / Divisi</th>
+                                            <th>Status / Kontrak</th>
+                                            <th>Detail Perubahan / Keterangan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="importPreviewBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <a href="{{ route('pegawai.export', request()->query()) }}" class="btn btn-success mr-auto">
+                            <i class="fas fa-download mr-1"></i> Export Data Saat Ini
+                        </a>
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                        <button type="submit" id="confirmImportPegawaiBtn" class="btn btn-primary" disabled>
+                            <i class="fas fa-upload mr-1"></i> Konfirmasi &amp; Import
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- Delete Modal -->
@@ -225,6 +327,7 @@
             });
         });
     </script>
+    <script src="{{ asset('js/pegawai-import.js') }}?v={{ filemtime(public_path('js/pegawai-import.js')) }}" defer></script>
 </body>
 
 </html>

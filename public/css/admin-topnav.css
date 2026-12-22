@@ -32,7 +32,7 @@ body.hris-admin-layout { background: #f4f6f9; }
 .hris-admin-layout .content-header { padding: 20px 0 16px; }
 .hris-admin-layout .content-header h1 { font-size: 1.6rem; font-weight: 700; }
 .hris-admin-layout .content-wrapper > .content-header > .container-fluid,
-.hris-admin-layout .content-wrapper > .content > .container-fluid { max-width: 1320px; margin: 0 auto; padding-left: 72px; padding-right: 72px; }
+.hris-admin-layout .content-wrapper > .content > .container-fluid { max-width: 1440px; margin: 0 auto; padding-left: 36px; padding-right: 36px; }
 .hris-admin-layout .card { border-radius: 8px; }
 .hris-admin-layout .btn,
 .hris-admin-layout .btn-sm,
@@ -54,7 +54,7 @@ body.hris-admin-layout { background: #f4f6f9; }
 .hris-admin-layout .modal-content .rounded,
 .hris-admin-layout .modal-content .rounded-sm,
 .hris-admin-layout .modal-content .rounded-lg { border-radius: 0 !important; }
-.hris-admin-layout .main-footer { padding: 16px 72px; font-size: .85rem; }
+.hris-admin-layout .main-footer { padding: 16px 36px; font-size: .85rem; }
 @media (max-width: 991.98px) {
     .hris-admin-layout .content-wrapper > .content-header > .container-fluid,
     .hris-admin-layout .content-wrapper > .content > .container-fluid { padding-left: 32px; padding-right: 32px; }

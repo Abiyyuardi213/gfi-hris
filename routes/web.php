@@ -99,6 +99,9 @@ Route::middleware(['auth', 'permission'])->group(function () {
 
         Route::post('kota/sync', [KotaController::class, 'sync'])->name('kota.sync');
         Route::resource('kota', KotaController::class);
+        Route::get('pegawai/export', [PegawaiController::class, 'exportExcel'])->name('pegawai.export');
+        Route::post('pegawai/import-preview', [PegawaiController::class, 'previewImportExcel'])->name('pegawai.import-preview');
+        Route::post('pegawai/import', [PegawaiController::class, 'importExcel'])->name('pegawai.import');
         Route::resource('pegawai', PegawaiController::class);
         Route::resource('mutasi', MutasiController::class); // Modul Mutasi & Promosi
         Route::resource('assets', AssetController::class); // Modul Aset & Inventaris
