@@ -155,7 +155,7 @@ class Jabatan extends Model
     {
         $tipeGaji = ($data['tipe_gaji'] ?? $this->tipe_gaji ?? 'harian') === 'bulanan' ? 'bulanan' : 'harian';
 
-        $this->update([
+        $payload = [
             'divisi_id'      => $data['divisi_id'],
             'nama_jabatan'   => $data['nama_jabatan'],
             'tipe_gaji'      => $tipeGaji,
@@ -163,7 +163,13 @@ class Jabatan extends Model
             'gaji_per_bulan' => $tipeGaji === 'bulanan' ? ($data['gaji_per_bulan'] ?? 0) : 0,
             'deskripsi'      => $data['deskripsi'] ?? $this->deskripsi,
             'status'         => $data['status'] ?? $this->status,
-        ]);
+        ];
+
+        if (!empty($data['regenerate_kode'])) {
+            $payload['kode_jabatan'] = self::generateKodeJabatan($data['nama_jabatan']);
+        }
+
+        $this->update($payload);
     }
 
 

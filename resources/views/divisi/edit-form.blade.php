@@ -5,6 +5,19 @@
 
                             <div class="card-body">
 
+                                <div class="form-group">
+                                    <label for="master_kode_divisi">Kode Divisi</label>
+                                    <input type="text" id="master_kode_divisi" class="form-control"
+                                        value="{{ $divisi->kode_divisi }}" readonly>
+                                    <div class="custom-control custom-checkbox mt-2">
+                                        <input type="checkbox" class="custom-control-input" id="regenerate_kode_divisi_{{ $divisi->id }}"
+                                            name="regenerate_kode" value="1" {{ old('regenerate_kode') ? 'checked' : '' }}>
+                                        <label class="custom-control-label font-weight-normal" for="regenerate_kode_divisi_{{ $divisi->id }}" style="cursor:pointer;">
+                                            <i class="fas fa-sync-alt text-primary mr-1"></i> Re-generate kode divisi otomatis saat disimpan
+                                        </label>
+                                    </div>
+                                </div>
+
                                 <!-- Nama Divisi -->
 
                                 <!-- Nama Divisi -->

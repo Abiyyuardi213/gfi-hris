@@ -6,6 +6,19 @@
                             <div class="card-body">
 
                                 <div class="form-group">
+                                    <label for="master_kode_jabatan">Kode Jabatan</label>
+                                    <input type="text" id="master_kode_jabatan" class="form-control"
+                                        value="{{ $jabatan->kode_jabatan }}" readonly>
+                                    <div class="custom-control custom-checkbox mt-2">
+                                        <input type="checkbox" class="custom-control-input" id="regenerate_kode_jabatan_{{ $jabatan->id }}"
+                                            name="regenerate_kode" value="1" {{ old('regenerate_kode') ? 'checked' : '' }}>
+                                        <label class="custom-control-label font-weight-normal" for="regenerate_kode_jabatan_{{ $jabatan->id }}" style="cursor:pointer;">
+                                            <i class="fas fa-sync-alt text-primary mr-1"></i> Re-generate kode jabatan otomatis saat disimpan
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
                                     <label for="master_divisi_id">Divisi</label>
                                     <select id="master_divisi_id" name="divisi_id"
                                         class="form-control @error('divisi_id') is-invalid @enderror" required>

@@ -69,11 +69,17 @@ class Divisi extends Model
 
     public function updateDivisi(array $data)
     {
-        $this->update([
+        $payload = [
             'nama_divisi' => $data['nama_divisi'],
             'deskripsi'   => $data['deskripsi'] ?? $this->deskripsi,
             'status'      => $data['status'] ?? $this->status,
-        ]);
+        ];
+
+        if (!empty($data['regenerate_kode'])) {
+            $payload['kode_divisi'] = self::generateKodeDivisi($data['nama_divisi']);
+        }
+
+        $this->update($payload);
     }
 
 
