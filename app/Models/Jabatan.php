@@ -14,6 +14,8 @@ class Jabatan extends Model
 
     protected $fillable = [
         'divisi_id',
+        'parent_id',
+        'level_urutan',
         'kode_jabatan',
         'nama_jabatan',
         'gaji_per_hari',
@@ -38,6 +40,63 @@ class Jabatan extends Model
     public function divisi()
     {
         return $this->belongsTo(Divisi::class, 'divisi_id');
+    }
+
+    public function pegawais()
+    {
+        return $this->hasMany(Pegawai::class, 'jabatan_id');
+    }
+
+    public function parent()
+    {
+        return $this->belongsTo(Jabatan::class, 'parent_id');
+    }
+
+    public function children()
+    {
+        return $this->hasMany(Jabatan::class, 'parent_id');
+    }
+
+    /**
+     * Resolve structural tier (1 = highest leadership, 6 = lowest/intern).
+     */
+    public function resolveLevel(): int
+    {
+        if (!empty($this->level_urutan)) {
+            return (int) $this->level_urutan;
+        }
+
+        $name = strtolower($this->nama_jabatan ?? '');
+
+        if (preg_match('/\b(direktur|director|ceo|cto|cfo|coo|komisaris|president|owner|founder|ketua)\b/', $name)) {
+            return 1;
+        }
+        if (preg_match('/\b(vp|vice president|general manager|gm|head|kepala|manager|manajer)\b/', $name)) {
+            return 2;
+        }
+        if (preg_match('/\b(supervisor|spv|lead|koordinator|coordinator|chief|asisten|assistant)\b/', $name)) {
+            return 3;
+        }
+        if (preg_match('/\b(senior|specialist|analyst|engineer|developer|architect|consultant)\b/', $name)) {
+            return 4;
+        }
+        if (preg_match('/\b(junior|intern|magang|trainee|pkl)\b/', $name)) {
+            return 6;
+        }
+
+        return 5;
+    }
+
+    public function levelLabel(): string
+    {
+        return match ($this->resolveLevel()) {
+            1 => 'Level 1 — Pimpinan / Direksi',
+            2 => 'Level 2 — Manager / Kepala',
+            3 => 'Level 3 — Lead / Supervisor',
+            4 => 'Level 4 — Specialist / Senior',
+            5 => 'Level 5 — Staff / Pelaksana',
+            default => 'Level 6 — Junior / Magang',
+        };
     }
 
     protected static function generateKodeJabatan(string $namaJabatan): string

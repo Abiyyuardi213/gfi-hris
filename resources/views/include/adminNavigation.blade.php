@@ -15,6 +15,7 @@
             ['route' => 'kantor.index', 'label' => 'Master Kantor', 'icon' => 'fas fa-building', 'active' => request()->routeIs('kantor.*'), 'visible' => true],
             ['route' => 'divisi.index', 'label' => 'Master Divisi', 'icon' => 'fas fa-sitemap', 'active' => request()->routeIs('divisi.*'), 'visible' => true],
             ['route' => 'jabatan.index', 'label' => 'Master Jabatan', 'icon' => 'fas fa-user-tie', 'active' => request()->routeIs('jabatan.*'), 'visible' => true],
+            ['route' => 'organisasi.index', 'label' => 'Master Organisasi', 'icon' => 'fas fa-project-diagram', 'active' => request()->routeIs('organisasi.*'), 'visible' => true],
             ['route' => 'status-pegawai.index', 'label' => 'Master Status Pegawai', 'icon' => 'fas fa-id-card', 'active' => request()->routeIs('status-pegawai.*'), 'visible' => true],
             ['route' => 'pegawai.index', 'label' => 'Master Pegawai', 'icon' => 'fas fa-id-card', 'active' => request()->routeIs('pegawai.*'), 'visible' => true],
             ['route' => 'mutasi.index', 'label' => 'Mutasi & Promosi', 'icon' => 'fas fa-exchange-alt', 'active' => request()->routeIs('mutasi.*'), 'visible' => true],

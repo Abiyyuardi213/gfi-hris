@@ -91,6 +91,9 @@ Route::middleware(['auth', 'permission'])->group(function () {
         Route::post('jabatan/{id}/toggle-status', [JabatanController::class, 'toggleStatus'])->name('jabatan.toggleStatus');
         Route::resource('jabatan', JabatanController::class);
 
+        Route::get('organisasi', [App\Http\Controllers\OrganisasiController::class, 'index'])->name('organisasi.index');
+        Route::put('organisasi/{jabatan}/hierarki', [App\Http\Controllers\OrganisasiController::class, 'updateHierarki'])->name('organisasi.hierarki.update');
+
 
 
 

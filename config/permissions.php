@@ -11,6 +11,7 @@ return [
     'kantor' => ['label' => 'Master Kantor', 'icon' => 'fas fa-building', 'group' => 'Master Office', 'routes' => ['kantor.*']],
     'divisi' => ['label' => 'Master Divisi', 'icon' => 'fas fa-sitemap', 'group' => 'Master Office', 'routes' => ['divisi.*']],
     'jabatan' => ['label' => 'Master Jabatan', 'icon' => 'fas fa-user-tie', 'group' => 'Master Office', 'routes' => ['jabatan.*']],
+    'organisasi' => ['label' => 'Master Organisasi', 'icon' => 'fas fa-project-diagram', 'group' => 'Master Office', 'routes' => ['organisasi.*']],
     'status_pegawai' => ['label' => 'Master Status Pegawai', 'icon' => 'fas fa-id-card', 'group' => 'Master Office', 'routes' => ['status-pegawai.*']],
     'pegawai' => ['label' => 'Master Pegawai', 'icon' => 'fas fa-id-card', 'group' => 'Master Office', 'routes' => ['pegawai.*']],
     'mutasi' => ['label' => 'Mutasi & Promosi', 'icon' => 'fas fa-exchange-alt', 'group' => 'Master Office', 'routes' => ['mutasi.*']],
