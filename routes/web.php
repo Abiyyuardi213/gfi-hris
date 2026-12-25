@@ -93,6 +93,8 @@ Route::middleware(['auth', 'permission'])->group(function () {
 
         Route::get('organisasi', [App\Http\Controllers\OrganisasiController::class, 'index'])->name('organisasi.index');
         Route::put('organisasi/{jabatan}/hierarki', [App\Http\Controllers\OrganisasiController::class, 'updateHierarki'])->name('organisasi.hierarki.update');
+        Route::put('organisasi/{jabatan}/pegawai', [App\Http\Controllers\OrganisasiController::class, 'updatePegawai'])->name('organisasi.pegawai.update');
+        Route::delete('organisasi/{jabatan}/pegawai/{pegawai}', [App\Http\Controllers\OrganisasiController::class, 'removePegawai'])->name('organisasi.pegawai.remove');
 
 
 

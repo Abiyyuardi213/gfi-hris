@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Divisi;
 use App\Models\Jabatan;
 use App\Models\Kantor;
+use App\Models\Pegawai;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class OrganisasiController extends Controller
 {
@@ -20,6 +22,7 @@ class OrganisasiController extends Controller
         $allDivisis = Divisi::orderBy('nama_divisi')->get();
         $kantors = Kantor::orderBy('nama_kantor')->get();
         $allJabatans = Jabatan::with('divisi')->orderBy('nama_jabatan')->get();
+        $allPegawais = Pegawai::with(['jabatan', 'kantor'])->orderBy('nama_lengkap')->get();
 
         $jabatanQuery = Jabatan::with([
             'divisi',
@@ -112,6 +115,7 @@ class OrganisasiController extends Controller
             'allDivisis',
             'kantors',
             'allJabatans',
+            'allPegawais',
             'orderedPositions',
             'topLeaders',
             'divisionBranches',
@@ -141,6 +145,44 @@ class OrganisasiController extends Controller
         return redirect()
             ->route('organisasi.index', $request->only(['divisi_id', 'kantor_id', 'status_isi', 'q']))
             ->with('success', "Hierarki posisi {$jabatan->nama_jabatan} berhasil diperbarui.");
+    }
+
+    public function updatePegawai(Request $request, Jabatan $jabatan)
+    {
+        $validated = $request->validate([
+            'pegawai_ids' => ['nullable', 'array'],
+            'pegawai_ids.*' => ['string', 'exists:pegawais,id'],
+        ]);
+
+        $pegawaiIds = array_values(array_unique($validated['pegawai_ids'] ?? []));
+
+        DB::transaction(function () use ($jabatan, $pegawaiIds) {
+            Pegawai::where('jabatan_id', $jabatan->id)
+                ->when(!empty($pegawaiIds), fn ($q) => $q->whereNotIn('id', $pegawaiIds))
+                ->update(['jabatan_id' => null]);
+
+            if (!empty($pegawaiIds)) {
+                Pegawai::whereIn('id', $pegawaiIds)->update([
+                    'jabatan_id' => $jabatan->id,
+                    'divisi_id' => $jabatan->divisi_id,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('organisasi.index', $request->only(['divisi_id', 'kantor_id', 'status_isi', 'q']))
+            ->with('success', "Pengisi posisi {$jabatan->nama_jabatan} berhasil diperbarui.");
+    }
+
+    public function removePegawai(Request $request, Jabatan $jabatan, Pegawai $pegawai)
+    {
+        if ($pegawai->jabatan_id === $jabatan->id) {
+            $pegawai->update(['jabatan_id' => null]);
+        }
+
+        return redirect()
+            ->route('organisasi.index', $request->only(['divisi_id', 'kantor_id', 'status_isi', 'q']))
+            ->with('success', "{$pegawai->nama_lengkap} berhasil dihapus dari posisi {$jabatan->nama_jabatan}.");
     }
 
     /**

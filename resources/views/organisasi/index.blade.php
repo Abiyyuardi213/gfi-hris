@@ -334,16 +334,27 @@
                                                                                 <div class="org-node {{ $leader->pegawais->isNotEmpty() ? 'org-node-filled' : 'org-node-vacant' }}">
                                                                                     <div class="org-node-header bg-navy">
                                                                                         <span class="org-node-level">Level 1 &middot; Pimpinan</span>
-                                                                                        <button type="button" class="btn btn-xs btn-link text-white p-0 edit-hierarki-btn"
-                                                                                            title="Atur Hierarki Posisi"
-                                                                                            data-toggle="modal" data-target="#hierarkiModal"
-                                                                                            data-url="{{ route('organisasi.hierarki.update', $leader->id) }}"
-                                                                                            data-nama="{{ $leader->nama_jabatan }}"
-                                                                                            data-parent-id="{{ $leader->parent_id ?? '' }}"
-                                                                                            data-level="{{ $leader->level_urutan ?? '' }}"
-                                                                                            data-jabatan-id="{{ $leader->id }}">
-                                                                                            <i class="fas fa-sliders-h"></i>
-                                                                                        </button>
+                                                                                        <div class="d-flex align-items-center" style="gap: 8px;">
+                                                                                            <button type="button" class="btn btn-xs btn-link text-white p-0 edit-pegawai-jabatan-btn"
+                                                                                                title="Edit Pengisi Posisi"
+                                                                                                data-toggle="modal" data-target="#pegawaiJabatanModal"
+                                                                                                data-url="{{ route('organisasi.pegawai.update', $leader->id) }}"
+                                                                                                data-nama="{{ $leader->nama_jabatan }}"
+                                                                                                data-divisi="{{ $leader->divisi->nama_divisi ?? '-' }}"
+                                                                                                data-pegawai-ids="{{ json_encode($leader->pegawais->pluck('id')->values()) }}">
+                                                                                                <i class="fas fa-user-edit"></i>
+                                                                                            </button>
+                                                                                            <button type="button" class="btn btn-xs btn-link text-white p-0 edit-hierarki-btn"
+                                                                                                title="Atur Hierarki Posisi"
+                                                                                                data-toggle="modal" data-target="#hierarkiModal"
+                                                                                                data-url="{{ route('organisasi.hierarki.update', $leader->id) }}"
+                                                                                                data-nama="{{ $leader->nama_jabatan }}"
+                                                                                                data-parent-id="{{ $leader->parent_id ?? '' }}"
+                                                                                                data-level="{{ $leader->level_urutan ?? '' }}"
+                                                                                                data-jabatan-id="{{ $leader->id }}">
+                                                                                                <i class="fas fa-sliders-h"></i>
+                                                                                            </button>
+                                                                                        </div>
                                                                                     </div>
                                                                                     <div class="org-node-body">
                                                                                         <div class="org-node-title">{{ $leader->nama_jabatan }}</div>
@@ -353,9 +364,18 @@
                                                                                                 <span class="badge badge-success mb-1"><i class="fas fa-user-check mr-1"></i> Terisi ({{ $leader->pegawais->count() }})</span>
                                                                                                 <ul class="org-occupant-list">
                                                                                                     @foreach ($leader->pegawais as $pegawai)
-                                                                                                        <li>
-                                                                                                            <a href="{{ route('pegawai.show', $pegawai->id) }}" class="text-dark font-weight-bold">{{ $pegawai->nama_lengkap }}</a>
-                                                                                                            <small class="d-block text-muted">{{ $pegawai->nip }}</small>
+                                                                                                        <li class="d-flex justify-content-between align-items-start" style="gap: 4px;">
+                                                                                                            <div>
+                                                                                                                <a href="{{ route('pegawai.show', $pegawai->id) }}" class="text-dark font-weight-bold">{{ $pegawai->nama_lengkap }}</a>
+                                                                                                                <small class="d-block text-muted">{{ $pegawai->nip }}</small>
+                                                                                                            </div>
+                                                                                                            <button type="button" class="btn btn-xs text-danger p-0 remove-pegawai-jabatan-btn"
+                                                                                                                title="Hapus {{ $pegawai->nama_lengkap }} dari posisi ini"
+                                                                                                                data-url="{{ route('organisasi.pegawai.remove', [$leader->id, $pegawai->id]) }}"
+                                                                                                                data-pegawai="{{ $pegawai->nama_lengkap }}"
+                                                                                                                data-jabatan="{{ $leader->nama_jabatan }}">
+                                                                                                                <i class="fas fa-times"></i>
+                                                                                                            </button>
                                                                                                         </li>
                                                                                                     @endforeach
                                                                                                 </ul>
@@ -466,9 +486,18 @@
                                                         <td>
                                                             @if ($pos->pegawais->isNotEmpty())
                                                                 @foreach ($pos->pegawais as $peg)
-                                                                    <div>
-                                                                        <a href="{{ route('pegawai.show', $peg->id) }}" class="font-weight-bold">{{ $peg->nama_lengkap }}</a>
-                                                                        <small class="text-muted">({{ $peg->nip }}{{ $peg->kantor ? ' - ' . $peg->kantor->nama_kantor : '' }})</small>
+                                                                    <div class="d-flex justify-content-between align-items-center mb-1" style="gap: 6px;">
+                                                                        <div>
+                                                                            <a href="{{ route('pegawai.show', $peg->id) }}" class="font-weight-bold">{{ $peg->nama_lengkap }}</a>
+                                                                            <small class="text-muted">({{ $peg->nip }}{{ $peg->kantor ? ' - ' . $peg->kantor->nama_kantor : '' }})</small>
+                                                                        </div>
+                                                                        <button type="button" class="btn btn-outline-danger btn-xs remove-pegawai-jabatan-btn"
+                                                                            title="Hapus {{ $peg->nama_lengkap }} dari posisi ini"
+                                                                            data-url="{{ route('organisasi.pegawai.remove', [$pos->id, $peg->id]) }}"
+                                                                            data-pegawai="{{ $peg->nama_lengkap }}"
+                                                                            data-jabatan="{{ $pos->nama_jabatan }}">
+                                                                            <i class="fas fa-times"></i>
+                                                                        </button>
                                                                     </div>
                                                                 @endforeach
                                                             @else
@@ -476,6 +505,15 @@
                                                             @endif
                                                         </td>
                                                         <td class="text-center text-nowrap">
+                                                            <button type="button" class="btn btn-warning btn-xs edit-pegawai-jabatan-btn"
+                                                                title="Edit Pengisi Posisi"
+                                                                data-toggle="modal" data-target="#pegawaiJabatanModal"
+                                                                data-url="{{ route('organisasi.pegawai.update', $pos->id) }}"
+                                                                data-nama="{{ $pos->nama_jabatan }}"
+                                                                data-divisi="{{ $pos->divisi->nama_divisi ?? '-' }}"
+                                                                data-pegawai-ids="{{ json_encode($pos->pegawais->pluck('id')->values()) }}">
+                                                                <i class="fas fa-user-edit"></i>
+                                                            </button>
                                                             <button type="button" class="btn btn-info btn-xs edit-hierarki-btn"
                                                                 title="Atur Hierarki"
                                                                 data-toggle="modal" data-target="#hierarkiModal"
@@ -559,6 +597,73 @@
         </div>
     </div>
 
+    <!-- Modal Edit Pengisi Posisi -->
+    <div class="modal fade" id="pegawaiJabatanModal" tabindex="-1" aria-labelledby="pegawaiJabatanModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <form id="pegawaiJabatanForm" method="POST">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="divisi_id" value="{{ $divisiId }}">
+                <input type="hidden" name="kantor_id" value="{{ $kantorId }}">
+                <input type="hidden" name="status_isi" value="{{ $statusIsi }}">
+                <input type="hidden" name="q" value="{{ $q }}">
+                <div class="modal-content">
+                    <div class="modal-header bg-navy text-white">
+                        <h5 class="modal-title" id="pegawaiJabatanModalLabel">
+                            <i class="fas fa-user-edit mr-1"></i> Edit Pengisi Posisi: <span id="pegawaiJabatanNama"></span>
+                        </h5>
+                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted mb-2">
+                            Divisi: <strong id="pegawaiJabatanDivisi"></strong> &middot;
+                            Centang pegawai yang menempati posisi ini (hapus centang untuk melepas pegawai dari posisi ini).
+                        </p>
+                        <div class="form-group mb-2">
+                            <input type="text" id="pegawaiJabatanSearch" class="form-control form-control-sm"
+                                placeholder="Cari nama pegawai, NIP, atau jabatan saat ini...">
+                        </div>
+                        <div class="border p-2" style="max-height: 360px; overflow-y: auto;">
+                            @foreach ($allPegawais as $pegOpt)
+                                <label class="d-flex align-items-center justify-content-between border-bottom py-2 px-2 mb-0 pegawai-option-item"
+                                    style="cursor: pointer; gap: 8px;"
+                                    data-search="{{ strtolower($pegOpt->nama_lengkap . ' ' . $pegOpt->nip . ' ' . ($pegOpt->jabatan->nama_jabatan ?? '')) }}">
+                                    <span class="d-flex align-items-center" style="gap: 8px;">
+                                        <input type="checkbox" name="pegawai_ids[]" value="{{ $pegOpt->id }}" class="pegawai-jabatan-checkbox">
+                                        <span>
+                                            <strong>{{ $pegOpt->nama_lengkap }}</strong>
+                                            <small class="text-muted">({{ $pegOpt->nip }}{{ $pegOpt->kantor ? ' · ' . $pegOpt->kantor->nama_kantor : '' }})</small>
+                                        </span>
+                                    </span>
+                                    @if ($pegOpt->jabatan)
+                                        <span class="badge badge-secondary">{{ $pegOpt->jabatan->nama_jabatan }}</span>
+                                    @else
+                                        <span class="badge badge-light border">Belum ada jabatan</span>
+                                    @endif
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Simpan Pengisi Posisi</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <form id="removePegawaiJabatanForm" method="POST" style="display:none;">
+        @csrf
+        @method('DELETE')
+        <input type="hidden" name="divisi_id" value="{{ $divisiId }}">
+        <input type="hidden" name="kantor_id" value="{{ $kantorId }}">
+        <input type="hidden" name="status_isi" value="{{ $statusIsi }}">
+        <input type="hidden" name="q" value="{{ $q }}">
+    </form>
+
     @include('services.ToastModal')
     @include('services.LogoutModal')
 
@@ -576,6 +681,55 @@
                 $(this).prop('disabled', $(this).val() === selfId);
             });
             $('#hierarkiParent').val(btn.data('parent-id') || '');
+        });
+
+        $(document).on('click', '.edit-pegawai-jabatan-btn', function() {
+            const btn = $(this);
+            let selectedIds = btn.data('pegawai-ids') || [];
+            if (typeof selectedIds === 'string') {
+                try { selectedIds = JSON.parse(selectedIds); } catch (e) { selectedIds = []; }
+            }
+            $('#pegawaiJabatanForm').attr('action', btn.data('url'));
+            $('#pegawaiJabatanNama').text(btn.data('nama') || '');
+            $('#pegawaiJabatanDivisi').text(btn.data('divisi') || '-');
+            $('#pegawaiJabatanSearch').val('');
+            $('.pegawai-option-item').show();
+            $('.pegawai-jabatan-checkbox').each(function() {
+                $(this).prop('checked', selectedIds.includes($(this).val()));
+            });
+        });
+
+        $('#pegawaiJabatanSearch').on('input', function() {
+            const term = $(this).val().toLowerCase().trim();
+            $('.pegawai-option-item').each(function() {
+                const hay = $(this).data('search') || '';
+                $(this).toggle(!term || hay.includes(term));
+            });
+        });
+
+        $(document).on('click', '.remove-pegawai-jabatan-btn', function() {
+            const btn = $(this);
+            const url = btn.data('url');
+            const pegawai = btn.data('pegawai');
+            const jabatan = btn.data('jabatan');
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Hapus dari Posisi?',
+                    text: `Keluarkan ${pegawai} dari posisi ${jabatan}? Data pegawai tetap tersimpan tanpa jabatan.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Ya, Keluarkan',
+                    cancelButtonText: 'Batal'
+                }).then((res) => {
+                    if (res.isConfirmed) {
+                        $('#removePegawaiJabatanForm').attr('action', url).submit();
+                    }
+                });
+            } else if (confirm(`Keluarkan ${pegawai} dari posisi ${jabatan}?`)) {
+                $('#removePegawaiJabatanForm').attr('action', url).submit();
+            }
         });
     </script>
 </body>
