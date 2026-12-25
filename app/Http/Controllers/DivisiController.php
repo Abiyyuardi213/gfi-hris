@@ -13,7 +13,7 @@ class DivisiController extends Controller
         $status = $request->query('status');
         $q = trim((string) $request->query('q', ''));
 
-        $query = Divisi::query();
+        $query = Divisi::withCount(['jabatans', 'pegawais']);
 
         if ($status === '1') {
             $query->where('status', true);

@@ -115,6 +115,7 @@
                                             <th>Kode Divisi</th>
                                             <th>Nama Divisi</th>
                                             <th>Deskripsi</th>
+                                            <th>Jumlah Terkait</th>
                                             <th>Status</th>
                                             <th>Aksi</th>
                                         </tr>
@@ -132,6 +133,10 @@
                                                     {{ $divisi->nama_divisi }}
                                                 </td>
                                                 <td>{{ $divisi->deskripsi ?? '-' }}</td>
+                                                <td class="text-nowrap">
+                                                    <span class="badge badge-info">{{ $divisi->jabatans_count }} Jabatan</span>
+                                                    <span class="badge badge-primary">{{ $divisi->pegawais_count }} Pegawai</span>
+                                                </td>
                                                 <td class="text-center">
                                                     <input type="checkbox" class="toggle-status"
                                                         data-id="{{ $divisi->id }}"

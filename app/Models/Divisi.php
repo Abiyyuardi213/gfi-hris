@@ -84,6 +84,16 @@ class Divisi extends Model
 
 
 
+    public function jabatans()
+    {
+        return $this->hasMany(Jabatan::class, 'divisi_id');
+    }
+
+    public function pegawais()
+    {
+        return $this->hasMany(Pegawai::class, 'divisi_id');
+    }
+
     public function toggleStatus()
     {
         $this->status = !$this->status;
