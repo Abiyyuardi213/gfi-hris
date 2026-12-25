@@ -671,6 +671,47 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
     <script>
+        (function() {
+            const STATE_KEY = 'organisasi_scroll_state';
+
+            function saveOrgViewState() {
+                const chartScroll = document.querySelector('.org-chart-scroll');
+                const activeTab = $('#orgViewTabs .nav-link.active').attr('href') || '#orgChartPane';
+                sessionStorage.setItem(STATE_KEY, JSON.stringify({
+                    tab: activeTab,
+                    winX: window.scrollX || 0,
+                    winY: window.scrollY || 0,
+                    chartLeft: chartScroll ? chartScroll.scrollLeft : 0,
+                    chartTop: chartScroll ? chartScroll.scrollTop : 0
+                }));
+            }
+
+            $(document).ready(function() {
+                const raw = sessionStorage.getItem(STATE_KEY);
+                if (raw) {
+                    sessionStorage.removeItem(STATE_KEY);
+                    try {
+                        const state = JSON.parse(raw);
+                        if (state.tab && state.tab !== '#orgChartPane') {
+                            $('#orgViewTabs a[href="' + state.tab + '"]').tab('show');
+                        }
+                        requestAnimationFrame(function() {
+                            const chartScroll = document.querySelector('.org-chart-scroll');
+                            if (chartScroll) {
+                                chartScroll.scrollLeft = state.chartLeft || 0;
+                                chartScroll.scrollTop = state.chartTop || 0;
+                            }
+                            window.scrollTo(state.winX || 0, state.winY || 0);
+                        });
+                    } catch (e) {}
+                }
+
+                $('#hierarkiForm, #pegawaiJabatanForm').on('submit', saveOrgViewState);
+            });
+
+            window.saveOrgViewState = saveOrgViewState;
+        })();
+
         $(document).on('click', '.edit-hierarki-btn', function() {
             const btn = $(this);
             const selfId = String(btn.data('jabatan-id') || '');
@@ -724,10 +765,12 @@
                     cancelButtonText: 'Batal'
                 }).then((res) => {
                     if (res.isConfirmed) {
+                        if (typeof window.saveOrgViewState === 'function') window.saveOrgViewState();
                         $('#removePegawaiJabatanForm').attr('action', url).submit();
                     }
                 });
             } else if (confirm(`Keluarkan ${pegawai} dari posisi ${jabatan}?`)) {
+                if (typeof window.saveOrgViewState === 'function') window.saveOrgViewState();
                 $('#removePegawaiJabatanForm').attr('action', url).submit();
             }
         });
