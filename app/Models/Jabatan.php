@@ -101,7 +101,7 @@ class Jabatan extends Model
         };
     }
 
-    protected static function generateKodeJabatan(string $namaJabatan): string
+    protected static function generateKodeJabatan(string $namaJabatan, ?string $ignoreId = null): string
     {
         $kodeNama = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $namaJabatan), 0, 3));
 
@@ -109,17 +109,27 @@ class Jabatan extends Model
             $kodeNama = str_pad($kodeNama, 3, 'X');
         }
 
-        $lastKode = self::where('kode_jabatan', 'LIKE', 'JBT%')
-            ->orderBy('created_at', 'desc')
-            ->value('kode_jabatan');
+        $maxNumber = self::where('kode_jabatan', 'LIKE', 'JBT%')
+            ->pluck('kode_jabatan')
+            ->map(function ($kode) {
+                return preg_match('/^JBT(\d+)/', $kode, $matches) ? (int) $matches[1] : 0;
+            })
+            ->max() ?? 0;
 
-        $lastNumber = $lastKode
-            ? intval(substr($lastKode, 3, 3))
-            : 0;
+        $nextNumber = $maxNumber + 1;
 
-        $newNumber = str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT);
+        do {
+            $newNumber = str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
+            $candidate = "JBT{$newNumber}{$kodeNama}";
 
-        return "JBT{$newNumber}{$kodeNama}";
+            $exists = self::where('kode_jabatan', $candidate)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists();
+
+            $nextNumber++;
+        } while ($exists);
+
+        return $candidate;
     }
 
     public function isBulanan(): bool
@@ -166,7 +176,7 @@ class Jabatan extends Model
         ];
 
         if (!empty($data['regenerate_kode'])) {
-            $payload['kode_jabatan'] = self::generateKodeJabatan($data['nama_jabatan']);
+            $payload['kode_jabatan'] = self::generateKodeJabatan($data['nama_jabatan'], $this->id);
         }
 
         $this->update($payload);

@@ -37,7 +37,7 @@ class Divisi extends Model
     //     return $this->belongsTo(Kantor::class, 'kantor_id');
     // }
 
-    protected static function generateKodeDivisi(string $namaDivisi): string
+    protected static function generateKodeDivisi(string $namaDivisi, ?string $ignoreId = null): string
     {
         $kodeNama = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $namaDivisi), 0, 3));
 
@@ -45,17 +45,27 @@ class Divisi extends Model
             $kodeNama = str_pad($kodeNama, 3, 'X');
         }
 
-        $lastKode = self::where('kode_divisi', 'LIKE', 'DIV%')
-            ->orderBy('created_at', 'desc')
-            ->value('kode_divisi');
+        $maxNumber = self::where('kode_divisi', 'LIKE', 'DIV%')
+            ->pluck('kode_divisi')
+            ->map(function ($kode) {
+                return preg_match('/^DIV(\d+)/', $kode, $matches) ? (int) $matches[1] : 0;
+            })
+            ->max() ?? 0;
 
-        $lastNumber = $lastKode
-            ? intval(substr($lastKode, 3, 3))
-            : 0;
+        $nextNumber = $maxNumber + 1;
 
-        $newNumber = str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT);
+        do {
+            $newNumber = str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
+            $candidate = "DIV{$newNumber}{$kodeNama}";
 
-        return "DIV{$newNumber}{$kodeNama}";
+            $exists = self::where('kode_divisi', $candidate)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists();
+
+            $nextNumber++;
+        } while ($exists);
+
+        return $candidate;
     }
 
     public static function createDivisi(array $data)
@@ -76,7 +86,7 @@ class Divisi extends Model
         ];
 
         if (!empty($data['regenerate_kode'])) {
-            $payload['kode_divisi'] = self::generateKodeDivisi($data['nama_divisi']);
+            $payload['kode_divisi'] = self::generateKodeDivisi($data['nama_divisi'], $this->id);
         }
 
         $this->update($payload);
