@@ -11,6 +11,7 @@ class JabatanController extends Controller
     public function index(Request $request)
     {
         $divisiId = $request->query('divisi_id');
+        $tipeGaji = $request->query('tipe_gaji');
         $status = $request->query('status');
         $q = trim((string) $request->query('q', ''));
 
@@ -18,6 +19,10 @@ class JabatanController extends Controller
 
         if (!empty($divisiId)) {
             $query->where('divisi_id', $divisiId);
+        }
+
+        if (in_array($tipeGaji, ['harian', 'bulanan'], true)) {
+            $query->where('tipe_gaji', $tipeGaji);
         }
 
         if ($status === '1') {
@@ -38,7 +43,7 @@ class JabatanController extends Controller
         $allDivisis = Divisi::orderBy('nama_divisi')->get();
         $divisis = Divisi::where('status', true)->orderBy('nama_divisi')->get();
 
-        return view('jabatan.index', compact('jabatans', 'allDivisis', 'divisis', 'divisiId', 'status', 'q'));
+        return view('jabatan.index', compact('jabatans', 'allDivisis', 'divisis', 'divisiId', 'tipeGaji', 'status', 'q'));
     }
 
     public function create()
@@ -52,11 +57,13 @@ class JabatanController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'divisi_id'    => 'required|exists:divisi,id',
-            'nama_jabatan' => 'required|string|max:255',
-            'gaji_per_hari' => 'required|numeric|min:0',
-            'deskripsi'    => 'nullable|string',
-            'status'       => 'required|boolean',
+            'divisi_id'      => 'required|exists:divisi,id',
+            'nama_jabatan'   => 'required|string|max:255',
+            'tipe_gaji'      => 'required|in:harian,bulanan',
+            'gaji_per_hari'  => 'required_if:tipe_gaji,harian|nullable|numeric|min:0',
+            'gaji_per_bulan' => 'required_if:tipe_gaji,bulanan|nullable|numeric|min:0',
+            'deskripsi'      => 'nullable|string',
+            'status'         => 'required|boolean',
         ]);
 
         $jabatan = Jabatan::createJabatan($request->all());
@@ -100,11 +107,13 @@ class JabatanController extends Controller
         $jabatan = Jabatan::findOrFail($id);
 
         $request->validate([
-            'divisi_id'    => 'required|exists:divisi,id',
-            'nama_jabatan' => 'required|string|max:255',
-            'gaji_per_hari' => 'required|numeric|min:0',
-            'deskripsi'    => 'nullable|string',
-            'status'       => 'required|boolean',
+            'divisi_id'      => 'required|exists:divisi,id',
+            'nama_jabatan'   => 'required|string|max:255',
+            'tipe_gaji'      => 'required|in:harian,bulanan',
+            'gaji_per_hari'  => 'required_if:tipe_gaji,harian|nullable|numeric|min:0',
+            'gaji_per_bulan' => 'required_if:tipe_gaji,bulanan|nullable|numeric|min:0',
+            'deskripsi'      => 'nullable|string',
+            'status'         => 'required|boolean',
         ]);
 
         $jabatan->updateJabatan($request->all());

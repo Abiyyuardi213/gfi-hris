@@ -63,7 +63,8 @@ class PayrollController extends Controller
             Payroll::where('payroll_period_id', $id)->delete();
 
             foreach ($pegawais as $pegawai) {
-                $gajiPerHari = $pegawai->jabatan ? $pegawai->jabatan->gaji_per_hari : 0;
+                $jabatan = $pegawai->jabatan;
+                $gajiPerHari = $jabatan ? $jabatan->effectiveGajiPerHari() : 0;
 
                 $presensis = Presensi::where('pegawai_id', $pegawai->id)
                     ->whereBetween('tanggal', [$period->start_date, $period->end_date])
@@ -72,7 +73,9 @@ class PayrollController extends Controller
                 $totalHadir = $presensis->count();
                 $totalTerlambatMenit = $presensis->sum('terlambat');
 
-                $gajiPokok = $gajiPerHari * $totalHadir;
+                $gajiPokok = ($jabatan && $jabatan->isBulanan())
+                    ? (float) ($jabatan->gaji_per_bulan ?? 0)
+                    : ($gajiPerHari * $totalHadir);
 
                 $lemburs = Lembur::where('pegawai_id', $pegawai->id)
                     ->where('status', 'Disetujui')

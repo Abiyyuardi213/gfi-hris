@@ -124,11 +124,22 @@
                                                         <dt class="col-sm-4">Nama Jabatan</dt>
                                                         <dd class="col-sm-8">{{ $jabatan->nama_jabatan }}</dd>
 
-                                                        <dt class="col-sm-4">Gaji Per Hari</dt>
-                                                        <dd class="col-sm-8 text-success">
-                                                            <strong>Rp
-                                                                {{ number_format($jabatan->gaji_per_hari, 0, ',', '.') }}</strong>
+                                                        <dt class="col-sm-4">Tipe Gaji</dt>
+                                                        <dd class="col-sm-8">
+                                                            <span class="badge badge-{{ $jabatan->isBulanan() ? 'primary' : 'info' }}">{{ $jabatan->isBulanan() ? 'Bulanan' : 'Harian' }}</span>
                                                         </dd>
+
+                                                        @if ($jabatan->isBulanan())
+                                                            <dt class="col-sm-4">Gaji Per Bulan</dt>
+                                                            <dd class="col-sm-8 text-success">
+                                                                <strong>Rp {{ number_format($jabatan->gaji_per_bulan ?? 0, 0, ',', '.') }}</strong>
+                                                            </dd>
+                                                        @else
+                                                            <dt class="col-sm-4">Gaji Per Hari</dt>
+                                                            <dd class="col-sm-8 text-success">
+                                                                <strong>Rp {{ number_format($jabatan->gaji_per_hari ?? 0, 0, ',', '.') }}</strong>
+                                                            </dd>
+                                                        @endif
                                                     </dl>
                                                 </div>
                                                 <div class="col-md-6">

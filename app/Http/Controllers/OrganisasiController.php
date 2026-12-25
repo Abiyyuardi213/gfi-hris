@@ -73,7 +73,7 @@ class OrganisasiController extends Controller
         // Sort from top leadership down to lowest level
         $orderedPositions = $filteredJabatans->sortBy([
             fn (Jabatan $a, Jabatan $b) => $a->resolveLevel() <=> $b->resolveLevel(),
-            fn (Jabatan $a, Jabatan $b) => $b->gaji_per_hari <=> $a->gaji_per_hari,
+            fn (Jabatan $a, Jabatan $b) => $b->effectiveGajiPerHari() <=> $a->effectiveGajiPerHari(),
             fn (Jabatan $a, Jabatan $b) => strcmp($a->nama_jabatan, $b->nama_jabatan),
         ])->values();
 
@@ -93,7 +93,7 @@ class OrganisasiController extends Controller
                 $divisi = $positions->first()?->divisi;
                 $sorted = $positions->sortBy([
                     fn (Jabatan $a, Jabatan $b) => $a->resolveLevel() <=> $b->resolveLevel(),
-                    fn (Jabatan $a, Jabatan $b) => $b->gaji_per_hari <=> $a->gaji_per_hari,
+                    fn (Jabatan $a, Jabatan $b) => $b->effectiveGajiPerHari() <=> $a->effectiveGajiPerHari(),
                     fn (Jabatan $a, Jabatan $b) => strcmp($a->nama_jabatan, $b->nama_jabatan),
                 ])->values();
 

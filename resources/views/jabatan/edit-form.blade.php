@@ -32,12 +32,42 @@
                                     @enderror
                                 </div>
 
+                                @php
+                                    $selectedTipeGaji = old('tipe_gaji', $jabatan->tipe_gaji ?? 'harian');
+                                @endphp
                                 <div class="form-group">
+                                    <label class="d-block">Tipe Gaji</label>
+                                    <div class="btn-group btn-group-toggle d-flex w-100" data-toggle="buttons" role="group" aria-label="Pilihan Tipe Gaji">
+                                        <label class="btn btn-outline-primary flex-fill {{ $selectedTipeGaji === 'harian' ? 'active' : '' }}">
+                                            <input type="radio" name="tipe_gaji" value="harian" class="jabatan-tipe-gaji" autocomplete="off" {{ $selectedTipeGaji === 'harian' ? 'checked' : '' }} required>
+                                            <i class="fas fa-calendar-day mr-1"></i> Gaji Per Hari (Harian)
+                                        </label>
+                                        <label class="btn btn-outline-primary flex-fill {{ $selectedTipeGaji === 'bulanan' ? 'active' : '' }}">
+                                            <input type="radio" name="tipe_gaji" value="bulanan" class="jabatan-tipe-gaji" autocomplete="off" {{ $selectedTipeGaji === 'bulanan' ? 'checked' : '' }} required>
+                                            <i class="fas fa-calendar-alt mr-1"></i> Gaji Per Bulan (Bulanan)
+                                        </label>
+                                    </div>
+                                    @error('tipe_gaji')
+                                        <div class="text-danger small mt-1">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
+                                <div class="form-group jabatan-gaji-harian" {{ $selectedTipeGaji === 'bulanan' ? 'hidden' : '' }}>
                                     <label for="master_gaji_per_hari">Gaji Per Hari</label>
-                                    <input type="number" id="master_gaji_per_hari" name="gaji_per_hari"
+                                    <input type="number" id="master_gaji_per_hari" name="gaji_per_hari" min="0"
                                         class="form-control @error('gaji_per_hari') is-invalid @enderror"
-                                        value="{{ old('gaji_per_hari', $jabatan->gaji_per_hari) }}" required>
+                                        value="{{ old('gaji_per_hari', $jabatan->gaji_per_hari) }}" {{ $selectedTipeGaji === 'bulanan' ? '' : 'required' }}>
                                     @error('gaji_per_hari')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
+                                <div class="form-group jabatan-gaji-bulanan" {{ $selectedTipeGaji === 'bulanan' ? '' : 'hidden' }}>
+                                    <label for="master_gaji_per_bulan">Gaji Per Bulan</label>
+                                    <input type="number" id="master_gaji_per_bulan" name="gaji_per_bulan" min="0"
+                                        class="form-control @error('gaji_per_bulan') is-invalid @enderror"
+                                        value="{{ old('gaji_per_bulan', $jabatan->gaji_per_bulan ?? 0) }}" {{ $selectedTipeGaji === 'bulanan' ? 'required' : '' }}>
+                                    @error('gaji_per_bulan')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>

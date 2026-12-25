@@ -96,6 +96,14 @@
                                         </select>
                                     </div>
                                     <div class="col-md-2 col-sm-6 mb-2">
+                                        <label for="filterTipeGaji" class="mb-1 small font-weight-bold">Tipe Gaji</label>
+                                        <select name="tipe_gaji" id="filterTipeGaji" class="form-control form-control-sm">
+                                            <option value="">Semua Tipe</option>
+                                            <option value="harian" {{ ($tipeGaji ?? '') === 'harian' ? 'selected' : '' }}>Harian</option>
+                                            <option value="bulanan" {{ ($tipeGaji ?? '') === 'bulanan' ? 'selected' : '' }}>Bulanan</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-6 mb-2">
                                         <label for="filterStatus" class="mb-1 small font-weight-bold">Status</label>
                                         <select name="status" id="filterStatus" class="form-control form-control-sm">
                                             <option value="">Semua Status</option>
@@ -103,7 +111,7 @@
                                             <option value="0" {{ ($status ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-5 col-sm-8 mb-2">
+                                    <div class="col-md-3 col-sm-8 mb-2">
                                         <label for="filterQ" class="mb-1 small font-weight-bold">Cari Jabatan</label>
                                         <input type="text" name="q" id="filterQ" class="form-control form-control-sm"
                                             value="{{ $q ?? '' }}" placeholder="Kode, nama jabatan, atau deskripsi...">
@@ -112,7 +120,7 @@
                                         <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
                                             <i class="fas fa-filter"></i> Filter
                                         </button>
-                                        @if (($divisiId ?? '') !== '' || ($status ?? '') !== '' || ($q ?? '') !== '')
+                                        @if (($divisiId ?? '') !== '' || ($tipeGaji ?? '') !== '' || ($status ?? '') !== '' || ($q ?? '') !== '')
                                             <a href="{{ route('jabatan.index') }}" class="btn btn-secondary btn-sm" title="Reset Filter">
                                                 <i class="fas fa-undo"></i>
                                             </a>
@@ -127,7 +135,8 @@
                                             <th>No</th>
                                             <th>Kode Jabatan</th>
                                             <th>Nama Jabatan</th>
-                                            <th>Gaji Per Hari</th>
+                                            <th>Tipe Gaji</th>
+                                            <th>Nominal Gaji</th>
                                             <th>Divisi</th>
                                             <th>Status</th>
                                             <th width="180">Aksi</th>
@@ -140,7 +149,20 @@
                                                 <td>{{ $index + 1 }}</td>
                                                 <td><strong>{{ $jabatan->kode_jabatan }}</strong></td>
                                                 <td>{{ $jabatan->nama_jabatan }}</td>
-                                                <td>Rp {{ number_format($jabatan->gaji_per_hari, 0, ',', '.') }}</td>
+                                                <td>
+                                                    @if ($jabatan->isBulanan())
+                                                        <span class="badge badge-primary">Bulanan</span>
+                                                    @else
+                                                        <span class="badge badge-info">Harian</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @if ($jabatan->isBulanan())
+                                                        Rp {{ number_format($jabatan->gaji_per_bulan ?? 0, 0, ',', '.') }} <small class="text-muted">/ bln</small>
+                                                    @else
+                                                        Rp {{ number_format($jabatan->gaji_per_hari ?? 0, 0, ',', '.') }} <small class="text-muted">/ hari</small>
+                                                    @endif
+                                                </td>
                                                 <td>{{ $jabatan->divisi->nama_divisi }}</td>
                                                 <td class="text-center">
                                                     <input type="checkbox" class="toggle-status"

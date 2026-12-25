@@ -18,7 +18,9 @@ class Jabatan extends Model
         'level_urutan',
         'kode_jabatan',
         'nama_jabatan',
+        'tipe_gaji',
         'gaji_per_hari',
+        'gaji_per_bulan',
         'deskripsi',
         'status',
     ];
@@ -120,25 +122,47 @@ class Jabatan extends Model
         return "JBT{$newNumber}{$kodeNama}";
     }
 
+    public function isBulanan(): bool
+    {
+        return $this->tipe_gaji === 'bulanan';
+    }
+
+    public function effectiveGajiPerHari(): float
+    {
+        if ($this->isBulanan()) {
+            return round((float) ($this->gaji_per_bulan ?? 0) / 22, 2);
+        }
+
+        return (float) ($this->gaji_per_hari ?? 0);
+    }
+
     public static function createJabatan(array $data)
     {
+        $tipeGaji = ($data['tipe_gaji'] ?? 'harian') === 'bulanan' ? 'bulanan' : 'harian';
+
         return self::create([
-            'divisi_id'    => $data['divisi_id'],
-            'nama_jabatan' => $data['nama_jabatan'],
-            'gaji_per_hari' => $data['gaji_per_hari'],
-            'deskripsi'    => $data['deskripsi'] ?? null,
-            'status'       => $data['status'] ?? true,
+            'divisi_id'      => $data['divisi_id'],
+            'nama_jabatan'   => $data['nama_jabatan'],
+            'tipe_gaji'      => $tipeGaji,
+            'gaji_per_hari'  => $tipeGaji === 'harian' ? ($data['gaji_per_hari'] ?? 0) : 0,
+            'gaji_per_bulan' => $tipeGaji === 'bulanan' ? ($data['gaji_per_bulan'] ?? 0) : 0,
+            'deskripsi'      => $data['deskripsi'] ?? null,
+            'status'         => $data['status'] ?? true,
         ]);
     }
 
     public function updateJabatan(array $data)
     {
+        $tipeGaji = ($data['tipe_gaji'] ?? $this->tipe_gaji ?? 'harian') === 'bulanan' ? 'bulanan' : 'harian';
+
         $this->update([
-            'divisi_id'    => $data['divisi_id'],
-            'nama_jabatan' => $data['nama_jabatan'],
-            'gaji_per_hari' => $data['gaji_per_hari'],
-            'deskripsi'    => $data['deskripsi'] ?? $this->deskripsi,
-            'status'       => $data['status'] ?? $this->status,
+            'divisi_id'      => $data['divisi_id'],
+            'nama_jabatan'   => $data['nama_jabatan'],
+            'tipe_gaji'      => $tipeGaji,
+            'gaji_per_hari'  => $tipeGaji === 'harian' ? ($data['gaji_per_hari'] ?? 0) : 0,
+            'gaji_per_bulan' => $tipeGaji === 'bulanan' ? ($data['gaji_per_bulan'] ?? 0) : 0,
+            'deskripsi'      => $data['deskripsi'] ?? $this->deskripsi,
+            'status'         => $data['status'] ?? $this->status,
         ]);
     }
 
