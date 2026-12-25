@@ -66,7 +66,7 @@
 
                                     <a href="{{ route('pegawai.edit', $pegawai->id) }}"
                                         class="btn btn-info btn-block"><b>Edit</b></a>
-                                    <a href="{{ route('pegawai.index') }}"
+                                    <a href="{{ route('pegawai.index', session('pegawai_index_query', [])) }}"
                                         class="btn btn-default btn-block"><b>Kembali</b></a>
                                 </div>
                             </div>

@@ -22,6 +22,10 @@ class PegawaiController extends Controller
      */
     public function index(Request $request)
     {
+        if ($request->hasSession()) {
+            $request->session()->put('pegawai_index_query', $request->query());
+        }
+
         $kantorId = $request->query('kantor_id');
         $divisiId = $request->query('divisi_id');
         $jabatanId = $request->query('jabatan_id');
@@ -209,7 +213,7 @@ class PegawaiController extends Controller
             Pegawai::create($validated);
 
             DB::commit();
-            return redirect()->route('pegawai.index')->with('success', 'Data pegawai berhasil ditambahkan. Akun login dibuat (Pass: ddmmyyyy).');
+            return redirect()->route('pegawai.index', session('pegawai_index_query', []))->with('success', 'Data pegawai berhasil ditambahkan. Akun login dibuat (Pass: ddmmyyyy).');
         } catch (\Exception $e) {
             DB::rollback();
             return back()->with('error', 'Gagal menyimpan data: ' . $e->getMessage())->withInput();
@@ -276,7 +280,7 @@ class PegawaiController extends Controller
 
         // Update User info if relevant (name/email)? For now keep separate.
 
-        return redirect()->route('pegawai.index')->with('success', 'Data pegawai berhasil diperbarui.');
+        return redirect()->route('pegawai.index', session('pegawai_index_query', []))->with('success', 'Data pegawai berhasil diperbarui.');
     }
 
     /**
@@ -290,7 +294,7 @@ class PegawaiController extends Controller
             // Optional: $pegawai->user->delete();
         }
 
-        return redirect()->route('pegawai.index')->with('success', 'Data pegawai berhasil dihapus.');
+        return redirect()->route('pegawai.index', session('pegawai_index_query', []))->with('success', 'Data pegawai berhasil dihapus.');
     }
 
     private function applyKontrakData(array $validated): array

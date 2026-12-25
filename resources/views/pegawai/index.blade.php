@@ -310,16 +310,25 @@
 
     <script>
         $(function() {
-            $('#pegawaiTable').DataTable({
+            const table = $('#pegawaiTable').DataTable({
                 "responsive": true,
                 "lengthChange": false,
                 "autoWidth": false,
+                "stateSave": true,
+                "stateDuration": -1,
                 "language": {
                     "url": "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
+                },
+                "initComplete": function() {
+                    const api = this.api();
+                    const info = api.page.info();
+                    if (info.pages > 0 && info.page >= info.pages) {
+                        api.page(info.pages - 1).draw('page');
+                    }
                 }
             });
 
-            $('.delete-btn').click(function() {
+            $(document).on('click', '.delete-btn', function() {
                 let id = $(this).data('id');
                 let url = "{{ route('pegawai.destroy', ':id') }}";
                 url = url.replace(':id', id);

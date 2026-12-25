@@ -270,7 +270,7 @@
 
                         <div class="row">
                             <div class="col-12 mb-4">
-                                <a href="{{ route('pegawai.index') }}" class="btn btn-secondary mr-2">Batal</a>
+                                <a href="{{ route('pegawai.index', session('pegawai_index_query', [])) }}" class="btn btn-secondary mr-2">Batal</a>
                                 <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                             </div>
                         </div>
