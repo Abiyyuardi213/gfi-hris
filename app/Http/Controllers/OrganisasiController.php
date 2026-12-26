@@ -73,6 +73,8 @@ class OrganisasiController extends Controller
         // Sort from top leadership down to lowest level
         $orderedPositions = $filteredJabatans->sortBy([
             fn (Jabatan $a, Jabatan $b) => $a->resolveLevel() <=> $b->resolveLevel(),
+            fn (Jabatan $a, Jabatan $b) => (str_contains(strtolower($b->nama_jabatan ?? ''), 'komisaris') ? 1 : 0)
+                <=> (str_contains(strtolower($a->nama_jabatan ?? ''), 'komisaris') ? 1 : 0),
             fn (Jabatan $a, Jabatan $b) => $b->effectiveGajiPerHari() <=> $a->effectiveGajiPerHari(),
             fn (Jabatan $a, Jabatan $b) => strcmp($a->nama_jabatan, $b->nama_jabatan),
         ])->values();
@@ -83,9 +85,11 @@ class OrganisasiController extends Controller
         $posisiTerisi = $orderedPositions->filter(fn (Jabatan $j) => $j->pegawais->isNotEmpty())->count();
         $posisiKosong = $totalPosisi - $posisiTerisi;
 
-        // Build top-level leadership & division branches for the Organization Chart
-        $topLeaders = $orderedPositions->filter(fn (Jabatan $j) => $j->resolveLevel() === 1 && empty($j->parent_id))->values();
-        $remaining = $orderedPositions->reject(fn (Jabatan $j) => $topLeaders->contains('id', $j->id));
+        // Build top-level leadership (Komisaris above Direksi) & division branches for the Organization Chart
+        $topLevelPositions = $orderedPositions->filter(fn (Jabatan $j) => $j->resolveLevel() === 1 && empty($j->parent_id))->values();
+        $topKomisaris = $topLevelPositions->filter(fn (Jabatan $j) => str_contains(strtolower($j->nama_jabatan ?? ''), 'komisaris'))->values();
+        $topLeaders = $topLevelPositions->reject(fn (Jabatan $j) => $topKomisaris->contains('id', $j->id))->values();
+        $remaining = $orderedPositions->reject(fn (Jabatan $j) => $topLevelPositions->contains('id', $j->id));
 
         $divisionBranches = $remaining
             ->groupBy('divisi_id')
@@ -117,6 +121,7 @@ class OrganisasiController extends Controller
             'allJabatans',
             'allPegawais',
             'orderedPositions',
+            'topKomisaris',
             'topLeaders',
             'divisionBranches',
             'totalDivisi',
