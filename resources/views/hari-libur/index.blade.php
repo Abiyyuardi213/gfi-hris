@@ -43,6 +43,48 @@
                         </div>
 
                         <div class="card-body">
+                            <form method="GET" action="{{ route('hari-libur.index') }}" class="mb-3">
+                                <div class="row align-items-end">
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterTahun" class="mb-1 small font-weight-bold">Tahun</label>
+                                        <select name="tahun" id="filterTahun" class="form-control form-control-sm">
+                                            @foreach ($availableYears as $yr)
+                                                <option value="{{ $yr }}" {{ (string) $selectedYear === (string) $yr ? 'selected' : '' }}>
+                                                    {{ $yr }}{{ $yr === $currentYear ? ' (Tahun Ini)' : '' }}
+                                                </option>
+                                            @endforeach
+                                            <option value="all" {{ $selectedYear === 'all' ? 'selected' : '' }}>Semua Tahun</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-2">
+                                        <label for="filterJenis" class="mb-1 small font-weight-bold">Jenis Libur</label>
+                                        <select name="jenis" id="filterJenis" class="form-control form-control-sm">
+                                            <option value="">Semua Jenis</option>
+                                            <option value="0" {{ $jenis === '0' ? 'selected' : '' }}>Libur Nasional / Biasa</option>
+                                            <option value="1" {{ $jenis === '1' ? 'selected' : '' }}>Cuti Bersama</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 col-sm-12 mb-2 d-flex">
+                                        <button type="submit" class="btn btn-primary btn-sm mr-1 flex-fill">
+                                            <i class="fas fa-filter"></i> Filter
+                                        </button>
+                                        @if ((string) $selectedYear !== (string) $currentYear || $jenis !== '')
+                                            <a href="{{ route('hari-libur.index') }}" class="btn btn-secondary btn-sm" title="Reset ke Tahun Ini">
+                                                <i class="fas fa-undo"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </form>
+
+                            @if ($hariLiburs->isEmpty() && $selectedYear !== 'all')
+                                <div class="alert alert-warning mb-3">
+                                    <i class="fas fa-info-circle mr-1"></i>
+                                    Belum ada data hari libur untuk tahun <strong>{{ $selectedYear }}</strong>.
+                                    Silakan klik tombol <strong>Sinkronisasi via API</strong> atau <strong>Tambah Hari Libur</strong>.
+                                </div>
+                            @endif
+
                             <div class="table-responsive">
                                 <table id="liburTable" class="table table-bordered table-striped">
                                     <thead>
@@ -155,10 +197,17 @@
                 $('#deleteForm').attr('action', url);
             });
 
+            $('#filterTahun').change(function() {
+                $(this).closest('form').submit();
+            });
+
             $('#btnSyncApi').click(function() {
+                let selectedYear = $('#filterTahun').val();
+                let syncYear = (selectedYear && selectedYear !== 'all') ? selectedYear : "{{ $currentYear }}";
+
                 Swal.fire({
-                    title: 'Konfirmasi Sinkronisasi',
-                    text: "Sistem akan mengambil data hari libur nasional dari API. Pastikan koneksi internet tersedia.",
+                    title: 'Konfirmasi Sinkronisasi (' + syncYear + ')',
+                    text: "Sistem akan mengambil data hari libur nasional tahun " + syncYear + " dari API. Pastikan koneksi internet tersedia.",
                     icon: 'question',
                     showCancelButton: true,
                     confirmButtonColor: '#28a745',
@@ -169,7 +218,7 @@
                     if (result.isConfirmed) {
                         Swal.fire({
                             title: 'Sedang Sinkronisasi...',
-                            html: 'Mohon tunggu sebentar, sistem sedang menghubungi API hari libur.',
+                            html: 'Mohon tunggu sebentar, sistem sedang menghubungi API hari libur tahun ' + syncYear + '.',
                             allowOutsideClick: false,
                             didOpen: () => {
                                 Swal.showLoading()
@@ -177,7 +226,8 @@
                         });
 
                         $.post("{{ route('hari-libur.sync') }}", {
-                            _token: "{{ csrf_token() }}"
+                            _token: "{{ csrf_token() }}",
+                            tahun: syncYear
                         }, function(res) {
                             if (res.success) {
                                 Swal.fire({

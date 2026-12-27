@@ -8,13 +8,40 @@ use Illuminate\Http\Request;
 
 class HariLiburController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $hariLiburs = HariLibur::with('kantor')
-            ->orderBy('tanggal', 'desc')
-            ->get();
+        $currentYear = (int) date('Y');
+        $selectedYear = $request->query('tahun', (string) $currentYear);
+        $jenis = $request->query('jenis', '');
 
-        return view('hari-libur.index', compact('hariLiburs'));
+        $availableYears = HariLibur::selectRaw('YEAR(tanggal) as year')
+            ->distinct()
+            ->pluck('year')
+            ->map(fn ($y) => (int) $y)
+            ->merge([$currentYear, $currentYear + 1])
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        $query = HariLibur::with('kantor')->orderBy('tanggal', 'desc');
+
+        if ($selectedYear !== 'all' && is_numeric($selectedYear)) {
+            $query->whereYear('tanggal', (int) $selectedYear);
+        }
+
+        if ($jenis !== '' && in_array($jenis, ['0', '1'], true)) {
+            $query->where('is_cuti_bersama', (int) $jenis);
+        }
+
+        $hariLiburs = $query->get();
+
+        return view('hari-libur.index', compact(
+            'hariLiburs',
+            'availableYears',
+            'selectedYear',
+            'currentYear',
+            'jenis'
+        ));
     }
 
     public function create()
@@ -76,11 +103,17 @@ class HariLiburController extends Controller
             ->with('success', 'Hari Libur berhasil dihapus.');
     }
 
-    public function syncFromApi()
+    public function syncFromApi(Request $request)
     {
         try {
-            $year = date('Y');
-            $yearsToSync = [$year, $year + 1];
+            $currentYear = (int) date('Y');
+            $requestedYear = $request->input('tahun');
+            $targetYear = is_numeric($requestedYear) ? (int) $requestedYear : $currentYear;
+            if ($targetYear < 2000 || $targetYear > 2100) {
+                $targetYear = $currentYear;
+            }
+
+            $yearsToSync = [$targetYear];
             $count = 0;
 
             foreach ($yearsToSync as $y) {
@@ -137,19 +170,19 @@ class HariLiburController extends Controller
                 }
             }
 
-            $totalData = HariLibur::count();
+            $totalDataYear = HariLibur::whereYear('tanggal', $targetYear)->count();
             $msg = $count > 0
-                ? "Berhasil menyinkronkan {$count} hari libur baru. Total data: {$totalData}."
-                : ($totalData > 0
-                    ? "Sinkronisasi selesai. Tidak ada hari libur baru yang ditambahkan. Total data: {$totalData}."
-                    : "Gagal menarik data dari API. Pastikan sumber API memiliki data untuk tahun " . implode(' & ', $yearsToSync));
+                ? "Berhasil menyinkronkan {$count} hari libur baru untuk tahun {$targetYear}. Total data tahun {$targetYear}: {$totalDataYear}."
+                : ($totalDataYear > 0
+                    ? "Sinkronisasi tahun {$targetYear} selesai. Tidak ada hari libur baru yang ditambahkan. Total data: {$totalDataYear}."
+                    : "Gagal menarik data dari API. Pastikan sumber API memiliki data untuk tahun {$targetYear}.");
 
-            if (request()->ajax()) {
-                return response()->json(['success' => $count > 0 || $totalData > 0, 'message' => $msg]);
+            if ($request->ajax()) {
+                return response()->json(['success' => $count > 0 || $totalDataYear > 0, 'message' => $msg]);
             }
-            return redirect()->route('hari-libur.index')->with($count > 0 || $totalData > 0 ? 'success' : 'error', $msg);
+            return redirect()->route('hari-libur.index', ['tahun' => $targetYear])->with($count > 0 || $totalDataYear > 0 ? 'success' : 'error', $msg);
         } catch (\Exception $e) {
-            if (request()->ajax()) return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
             return redirect()->route('hari-libur.index')->with('error', 'Error: ' . $e->getMessage());
         }
     }
