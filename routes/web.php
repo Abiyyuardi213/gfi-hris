@@ -13,6 +13,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ShiftKerjaController;
 use App\Http\Controllers\HariLiburController;
+use App\Http\Controllers\JenisCutiController;
 use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\PengajuanIzinController;
 use App\Http\Controllers\PegawaiController;
@@ -32,10 +33,20 @@ Route::get('login', [AuthController::class, 'login'])->name('login');
 Route::post('login', [AuthController::class, 'authenticate'])->name('login.attempt');
 Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
+Route::get('dashboard', function () {
+    $user = \Illuminate\Support\Facades\Auth::user();
+    if ($user && $user->role && $user->role->isAdminPanelRole()) {
+        return redirect()->route('admin.dashboard');
+    }
+    if ($user && $user->role && strtolower(trim($user->role->role_name)) === 'kandidat') {
+        return redirect()->route('recruitment.dashboard');
+    }
+    return redirect()->route('dashboard');
+})->middleware('auth')->name('dashboard.redirect');
+
 Route::middleware(['auth', 'permission'])->group(function () {
 
     // === COMMON / SHARED ===
-    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('profile', [ProfileController::class, 'index'])->name('profile.index');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
 
@@ -46,12 +57,8 @@ Route::middleware(['auth', 'permission'])->group(function () {
     Route::post('notifications/mark-read', [App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
 
     // Shared Features with policy logic inside Controller
-    Route::get('presensi/summary', [PresensiController::class, 'summary'])->name('presensi.summary');
-    Route::get('pengajuan-izin', [PengajuanIzinController::class, 'index'])->name('pengajuan-izin.index');
-    Route::get('lembur', [LemburController::class, 'index'])->name('lembur.index');
     Route::delete('lembur/{id}', [LemburController::class, 'destroy'])->name('lembur.destroy'); // Shared delete (own pending / admin any)
 
-    Route::get('cuti', [CutiController::class, 'index'])->name('cuti.index');
     Route::delete('cuti/{id}', [CutiController::class, 'destroy'])->name('cuti.destroy');
 
     // Perjalanan Dinas (Shared)
@@ -61,7 +68,7 @@ Route::middleware(['auth', 'permission'])->group(function () {
     Route::get('perjalanan-dinas/{id}', [PerjalananDinasController::class, 'show'])->name('perjalanan-dinas.show');
     Route::get('perjalanan-dinas/{id}/print', [PerjalananDinasController::class, 'print'])->name('perjalanan-dinas.print');
 
-    Route::middleware(['role:Super Admin,Admin'])->prefix('admin')->group(function () {
+    Route::middleware(['role:Super Admin,Admin'])->prefix('administrator')->group(function () {
 
         // Admin Dashboard
         Route::get('dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
@@ -70,7 +77,7 @@ Route::middleware(['auth', 'permission'])->group(function () {
         Route::get('master-data', [App\Http\Controllers\MasterDashboardController::class, 'index'])->name('master.dashboard');
 
         // Master Office Dashboard
-        Route::get('dashboardOffice', [App\Http\Controllers\MasterOfficeDashboardController::class, 'index'])->name('master.office.dashboard');
+        Route::get('dashboard-office', [App\Http\Controllers\MasterOfficeDashboardController::class, 'index'])->name('master.office.dashboard');
         Route::get('log-aktivitas', [App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity-log.index');
 
         // Masters
@@ -117,17 +124,23 @@ Route::middleware(['auth', 'permission'])->group(function () {
         Route::post('hari-libur/sync', [HariLiburController::class, 'syncFromApi'])->name('hari-libur.sync');
         Route::resource('hari-libur', HariLiburController::class);
 
+        Route::resource('jenis-cuti', JenisCutiController::class)->except(['show', 'create', 'edit']);
+
         // Admin Log View
         Route::get('presensi', [PresensiController::class, 'index'])->name('presensi.index');
+        Route::get('presensi/summary', [PresensiController::class, 'summary'])->name('presensi.summary');
         Route::put('presensi/{id}', [PresensiController::class, 'update'])->name('presensi.update');
 
         // Approval
+        Route::get('pengajuan-izin', [PengajuanIzinController::class, 'index'])->name('admin.pengajuan-izin.index');
         Route::post('pengajuan-izin/{id}/approve', [PengajuanIzinController::class, 'approve'])->name('pengajuan-izin.approve');
         Route::post('pengajuan-izin/{id}/reject', [PengajuanIzinController::class, 'reject'])->name('pengajuan-izin.reject');
 
+        Route::get('lembur', [LemburController::class, 'index'])->name('admin.lembur.index');
         Route::post('lembur/{id}/approve', [LemburController::class, 'approve'])->name('lembur.approve');
         Route::post('lembur/{id}/reject', [LemburController::class, 'reject'])->name('lembur.reject');
 
+        Route::get('cuti', [CutiController::class, 'index'])->name('admin.cuti.index');
         Route::post('cuti/{id}/approve', [CutiController::class, 'approve'])->name('cuti.approve');
         Route::post('cuti/{id}/reject', [CutiController::class, 'reject'])->name('cuti.reject');
 
@@ -145,19 +158,25 @@ Route::middleware(['auth', 'permission'])->group(function () {
     });
 
     // === PEGAWAI ===
-    Route::middleware(['role:Pegawai'])->group(function () {
+    Route::middleware(['role:Pegawai'])->prefix('pegawai')->group(function () {
+        // Pegawai Dashboard
+        Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
         // Absensi Features
         Route::get('presensi/create', [PresensiController::class, 'create'])->name('presensi.create');
         Route::post('presensi', [PresensiController::class, 'store'])->name('presensi.store');
         Route::post('presensi/checkout', [PresensiController::class, 'checkOut'])->name('presensi.checkOut');
 
         // Pengajuan Create
+        Route::get('pengajuan-izin', [PengajuanIzinController::class, 'index'])->name('pengajuan-izin.index');
         Route::get('pengajuan-izin/create', [PengajuanIzinController::class, 'create'])->name('pengajuan-izin.create');
         Route::post('pengajuan-izin', [PengajuanIzinController::class, 'store'])->name('pengajuan-izin.store');
 
+        Route::get('lembur', [LemburController::class, 'index'])->name('lembur.index');
         Route::get('lembur/create', [LemburController::class, 'create'])->name('lembur.create');
         Route::post('lembur', [LemburController::class, 'store'])->name('lembur.store');
 
+        Route::get('cuti', [CutiController::class, 'index'])->name('cuti.index');
         Route::get('cuti/create', [CutiController::class, 'create'])->name('cuti.create');
         Route::post('cuti', [CutiController::class, 'store'])->name('cuti.store');
 

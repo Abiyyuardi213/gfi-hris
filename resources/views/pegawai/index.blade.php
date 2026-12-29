@@ -135,6 +135,7 @@
                                         <tr>
                                             <th>No</th>
                                             <th>NIP</th>
+                                            <th>Tanggal Lahir</th>
                                             <th>Nama Lengkap</th>
                                             <th>Jabatan</th>
                                             <th>Divisi</th>
@@ -148,7 +149,38 @@
                                         @foreach ($pegawais as $index => $pegawai)
                                             <tr>
                                                 <td>{{ $index + 1 }}</td>
-                                                <td><span class="badge badge-info">{{ $pegawai->nip }}</span></td>
+                                                <td class="text-nowrap">
+                                                    <div class="btn-group" role="group" aria-label="NIP">
+                                                        <span class="btn btn-xs btn-info disabled font-weight-bold" style="opacity: 1; cursor: default;">{{ $pegawai->nip }}</span>
+                                                        @if (!empty($pegawai->nip))
+                                                            <button type="button"
+                                                                class="btn btn-xs btn-default copy-text-btn"
+                                                                data-copy="{{ $pegawai->nip }}"
+                                                                data-default-title="Salin NIP"
+                                                                title="Salin NIP">
+                                                                <i class="far fa-copy"></i>
+                                                            </button>
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                                <td class="text-nowrap">
+                                                    @if ($pegawai->tanggal_lahir)
+                                                        <div class="btn-group" role="group" aria-label="Tanggal Lahir">
+                                                            <span class="btn btn-xs btn-light border disabled text-dark" style="opacity: 1; cursor: default;">
+                                                                {{ $pegawai->tanggal_lahir->format('d M Y') }}
+                                                            </span>
+                                                            <button type="button"
+                                                                class="btn btn-xs btn-default copy-text-btn"
+                                                                data-copy="{{ $pegawai->tanggal_lahir->format('dmY') }}"
+                                                                data-default-title="Salin Tanggal Lahir ({{ $pegawai->tanggal_lahir->format('dmY') }})"
+                                                                title="Salin Tanggal Lahir ({{ $pegawai->tanggal_lahir->format('dmY') }})">
+                                                                <i class="far fa-copy"></i>
+                                                            </button>
+                                                        </div>
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                </td>
                                                 <td>{{ $pegawai->nama_lengkap }}</td>
                                                 <td>{{ $pegawai->jabatan->nama_jabatan ?? '-' }}</td>
                                                 <td>{{ $pegawai->divisi->nama_divisi ?? '-' }}</td>
@@ -333,6 +365,34 @@
                 let url = "{{ route('pegawai.destroy', ':id') }}";
                 url = url.replace(':id', id);
                 $('#deleteForm').attr('action', url);
+            });
+
+            $(document).on('click', '.copy-text-btn', function() {
+                const btn = $(this);
+                const text = String(btn.data('copy') || '');
+                const defaultTitle = btn.data('default-title') || 'Salin';
+                if (!text) return;
+
+                const onCopied = () => {
+                    const icon = btn.find('i');
+                    btn.removeClass('btn-default').addClass('btn-success').attr('title', 'Tersalin!');
+                    icon.removeClass('far fa-copy').addClass('fas fa-check');
+                    setTimeout(() => {
+                        btn.removeClass('btn-success').addClass('btn-default').attr('title', defaultTitle);
+                        icon.removeClass('fas fa-check').addClass('far fa-copy');
+                    }, 1500);
+                };
+
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(onCopied);
+                } else {
+                    const temp = $('<textarea>');
+                    $('body').append(temp);
+                    temp.val(text).select();
+                    document.execCommand('copy');
+                    temp.remove();
+                    onCopied();
+                }
             });
         });
     </script>

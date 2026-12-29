@@ -19,9 +19,13 @@ class PengajuanIzin extends Model
     protected $fillable = [
         'pegawai_id',
         'jenis_izin',
+        'jenis_cuti_id',
         'tanggal_mulai',
         'tanggal_selesai',
+        'jumlah_hari',
         'keterangan',
+        'kontak_darurat',
+        'delegasi_pegawai_id',
         'bukti_foto',
         'status_approval',
         'approved_by',
@@ -50,5 +54,15 @@ class PengajuanIzin extends Model
     public function approver()
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function jenisCuti()
+    {
+        return $this->belongsTo(JenisCuti::class, 'jenis_cuti_id');
+    }
+
+    public function delegasiPegawai()
+    {
+        return $this->belongsTo(Pegawai::class, 'delegasi_pegawai_id');
     }
 }

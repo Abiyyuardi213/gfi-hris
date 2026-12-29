@@ -19,7 +19,9 @@ body.hris-admin-layout { background: #f4f6f9; }
 .hris-navbar .dropdown-item:hover,
 .hris-navbar .dropdown-item:focus { background: #e1e3e9; color: #333; }
 .hris-navbar .dropdown-item i { width: 18px; text-align: center; }
-.hris-navbar .dropdown-item.active { background: #001f3f; color: #fff; font-weight: 600; }
+.hris-navbar .dropdown-item.active,
+.hris-navbar .dropdown-item.active:hover,
+.hris-navbar .dropdown-item.active:focus { background: #ffc107; color: #001f3f; font-weight: 600; }
 .hris-navbar .dropdown-header { border-radius: 0; padding: .55rem .9rem; background: #f9fafc; border-bottom: 1px solid #d2d6de; font-weight: 600; color: #444; }
 .hris-navbar .dropdown-divider { margin: 0; border-top: 1px solid #d2d6de; }
 .hris-account { flex-shrink: 0; gap: 8px; }

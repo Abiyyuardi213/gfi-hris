@@ -28,4 +28,14 @@ class JenisCuti extends Model
             }
         });
     }
+
+    public function cutis()
+    {
+        return $this->hasMany(Cuti::class, 'jenis_cuti_id');
+    }
+
+    public function pengajuanIzins()
+    {
+        return $this->hasMany(PengajuanIzin::class, 'jenis_cuti_id');
+    }
 }

@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Presensi;
-use App\Models\Pegawai;
-use App\Models\ShiftKerja;
+use App\Models\Divisi;
 use App\Models\HariLibur;
+use App\Models\Jabatan;
+use App\Models\Kantor;
+use App\Models\Pegawai;
+use App\Models\Presensi;
+use App\Models\ShiftKerja;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -19,14 +22,94 @@ class PresensiController extends Controller
      */
     public function index(Request $request)
     {
+        $periode = $request->input('periode', 'harian');
         $tanggal = $request->input('tanggal', date('Y-m-d'));
+        $tanggalDari = $request->input('tanggal_dari', date('Y-m-01'));
+        $tanggalSampai = $request->input('tanggal_sampai', date('Y-m-d'));
+        $kantorId = $request->input('kantor_id', '');
+        $divisiId = $request->input('divisi_id', '');
+        $shiftId = $request->input('shift_kerja_id', '');
+        $status = $request->input('status', '');
+        $keterlambatan = $request->input('keterlambatan', '');
+        $q = trim((string) $request->input('q', ''));
 
-        // Optimize Eager Loading
-        $presensis = Presensi::with(['pegawai.jabatan', 'pegawai.divisi', 'shiftKerja', 'pegawai.shiftKerja'])
-            ->whereDate('tanggal', $tanggal)
+        $kantors = Kantor::where('status', true)->orderBy('nama_kantor')->get();
+        $divisis = Divisi::where('status', true)->orderBy('nama_divisi')->get();
+        $shifts = ShiftKerja::orderBy('nama_shift')->get();
+
+        $query = Presensi::with(['pegawai.kantor', 'pegawai.jabatan', 'pegawai.divisi', 'shiftKerja', 'pegawai.shiftKerja'])
+            ->whereHas('pegawai');
+
+        if ($periode === 'harian' && !empty($tanggal)) {
+            $query->whereDate('tanggal', $tanggal);
+        } elseif ($periode === 'rentang') {
+            if (!empty($tanggalDari)) {
+                $query->whereDate('tanggal', '>=', $tanggalDari);
+            }
+            if (!empty($tanggalSampai)) {
+                $query->whereDate('tanggal', '<=', $tanggalSampai);
+            }
+        } elseif ($periode === 'bulan_ini') {
+            $query->whereYear('tanggal', date('Y'))
+                ->whereMonth('tanggal', date('m'));
+        }
+        // When $periode === 'semua', no date range constraint is applied
+
+        if ($kantorId !== '') {
+            $query->whereHas('pegawai', fn ($sub) => $sub->where('kantor_id', $kantorId));
+        }
+
+        if ($divisiId !== '') {
+            $query->whereHas('pegawai', fn ($sub) => $sub->where('divisi_id', $divisiId));
+        }
+
+        if ($shiftId !== '') {
+            $query->where(function ($sub) use ($shiftId) {
+                $sub->where('shift_kerja_id', $shiftId)
+                    ->orWhere(function ($fallback) use ($shiftId) {
+                        $fallback->whereNull('shift_kerja_id')
+                            ->whereHas('pegawai', fn ($p) => $p->where('shift_kerja_id', $shiftId));
+                    });
+            });
+        }
+
+        if ($status !== '') {
+            $query->where('status', $status);
+        }
+
+        if ($q !== '') {
+            $query->whereHas('pegawai', function ($sub) use ($q) {
+                $sub->where('nama_lengkap', 'like', "%{$q}%")
+                    ->orWhere('nip', 'like', "%{$q}%");
+            });
+        }
+
+        $presensis = $query->orderBy('tanggal', 'desc')
+            ->orderBy('jam_masuk', 'desc')
             ->get();
 
-        return view('presensi.index', compact('presensis', 'tanggal'));
+        if ($keterlambatan === 'terlambat') {
+            $presensis = $presensis->filter(fn (Presensi $p) => $p->resolveTerlambatMinutes() > 0)->values();
+        } elseif ($keterlambatan === 'tepat_waktu') {
+            $presensis = $presensis->filter(fn (Presensi $p) => $p->resolveTerlambatMinutes() <= 0)->values();
+        }
+
+        return view('presensi.index', compact(
+            'presensis',
+            'periode',
+            'tanggal',
+            'tanggalDari',
+            'tanggalSampai',
+            'kantorId',
+            'divisiId',
+            'shiftId',
+            'status',
+            'keterlambatan',
+            'q',
+            'kantors',
+            'divisis',
+            'shifts'
+        ));
     }
 
     /**
@@ -92,18 +175,7 @@ class PresensiController extends Controller
         }
 
         // Calculate Lateness
-        $terlambat = 0;
-        if ($shift) {
-            $jamMasukShift = Carbon::parse($today . ' ' . $shift->jam_masuk, $timezone);
-
-            // Debugging / Safety check
-            // If checking in before shift starts, it's not late.
-            // If checking in after, calculate diff.
-
-            if ($now->gt($jamMasukShift)) {
-                $terlambat = (int) $now->diffInMinutes($jamMasukShift);
-            }
-        }
+        $terlambat = Presensi::calculateTerlambatMinutes($today, $now, $shift);
 
         // Process Image
         $image = $request->foto; // Base64 string usually "data:image/png;base64,....."
@@ -242,17 +314,7 @@ class PresensiController extends Controller
             }
 
             if ($shift) {
-                $timezone = 'Asia/Jakarta';
-                // Assume jam_masuk from input is H:i
-                // And shift jam_masuk is H:i:s or H:i
-                $jamMasukInput = \Carbon\Carbon::parse($presensi->tanggal->format('Y-m-d') . ' ' . $request->jam_masuk, $timezone);
-                $jamMasukShift = \Carbon\Carbon::parse($presensi->tanggal->format('Y-m-d') . ' ' . $shift->jam_masuk, $timezone);
-
-                if ($jamMasukInput->gt($jamMasukShift)) {
-                    $data['terlambat'] = (int) $jamMasukInput->diffInMinutes($jamMasukShift);
-                } else {
-                    $data['terlambat'] = 0;
-                }
+                $data['terlambat'] = Presensi::calculateTerlambatMinutes($presensi->tanggal, $request->jam_masuk, $shift);
             }
         }
 
@@ -266,22 +328,92 @@ class PresensiController extends Controller
      */
     public function summary(Request $request)
     {
-        $currentMonth = $request->input('month', date('m'));
-        $currentYear = $request->input('year', date('Y'));
-
-        // If Admin, show all? Or list of pegawais with stats?
-        // Let's make it a general attendance report.
-        // For simplicity, let's view Personal Summary first if simple user.
-
         $user = Auth::user();
-
-        if ($user->role->role_name == 'Pegawai') {
-            $pegawais = Pegawai::where('user_id', $user->id)->with(['jabatan', 'divisi'])->get();
-        } else {
-            $pegawais = Pegawai::with(['jabatan', 'divisi'])->orderBy('nama_lengkap')->get();
+        if (!$user || !$user->role || !$user->role->isAdminPanelRole()) {
+            abort(403, 'Anda tidak memiliki akses ke halaman Rekap Absensi.');
         }
 
-        // This can be heavy. Ideally, we just fetch aggregated data.
-        return view('presensi.summary', compact('pegawais', 'currentMonth', 'currentYear'));
+        $currentMonth = (int) $request->input('month', date('m'));
+        $currentYear = (int) $request->input('year', date('Y'));
+        $kantorId = $request->input('kantor_id', '');
+        $divisiId = $request->input('divisi_id', '');
+        $jabatanId = $request->input('jabatan_id', '');
+        $shiftId = $request->input('shift_kerja_id', '');
+        $kondisi = $request->input('kondisi', '');
+        $q = trim((string) $request->input('q', ''));
+
+        $kantors = Kantor::where('status', true)->orderBy('nama_kantor')->get();
+        $divisis = Divisi::where('status', true)->orderBy('nama_divisi')->get();
+        $jabatans = Jabatan::where('status', true)->orderBy('nama_jabatan')->get();
+        $shifts = ShiftKerja::orderBy('nama_shift')->get();
+
+        $pegawaiQuery = Pegawai::with(['kantor', 'jabatan', 'divisi', 'shiftKerja'])
+            ->orderBy('nama_lengkap');
+
+        if ($kantorId !== '') {
+            $pegawaiQuery->where('kantor_id', $kantorId);
+        }
+
+        if ($divisiId !== '') {
+            $pegawaiQuery->where('divisi_id', $divisiId);
+        }
+
+        if ($jabatanId !== '') {
+            $pegawaiQuery->where('jabatan_id', $jabatanId);
+        }
+
+        if ($shiftId !== '') {
+            $pegawaiQuery->where('shift_kerja_id', $shiftId);
+        }
+
+        if ($q !== '') {
+            $pegawaiQuery->where(function ($sub) use ($q) {
+                $sub->where('nama_lengkap', 'like', "%{$q}%")
+                    ->orWhere('nip', 'like', "%{$q}%");
+            });
+        }
+
+        $pegawais = $pegawaiQuery->get();
+
+        $presensisByPegawai = Presensi::with(['shiftKerja', 'pegawai.shiftKerja'])
+            ->whereIn('pegawai_id', $pegawais->pluck('id'))
+            ->whereMonth('tanggal', $currentMonth)
+            ->whereYear('tanggal', $currentYear)
+            ->orderBy('tanggal', 'asc')
+            ->get()
+            ->groupBy('pegawai_id');
+
+        if ($kondisi !== '') {
+            $pegawais = $pegawais->filter(function (Pegawai $pegawai) use ($presensisByPegawai, $kondisi) {
+                $stats = $presensisByPegawai->get($pegawai->id, collect());
+                $terlambatCount = $stats->filter(fn ($item) => $item->resolveTerlambatMinutes() > 0)->count();
+                $alpaCount = $stats->where('status', 'Alpa')->count();
+
+                return match ($kondisi) {
+                    'pernah_terlambat' => $terlambatCount > 0,
+                    'pernah_alpa' => $alpaCount > 0,
+                    'disiplin' => $stats->isNotEmpty() && $terlambatCount === 0 && $alpaCount === 0,
+                    'ada_presensi' => $stats->isNotEmpty(),
+                    default => true,
+                };
+            })->values();
+        }
+
+        return view('presensi.summary', compact(
+            'pegawais',
+            'presensisByPegawai',
+            'currentMonth',
+            'currentYear',
+            'kantorId',
+            'divisiId',
+            'jabatanId',
+            'shiftId',
+            'kondisi',
+            'q',
+            'kantors',
+            'divisis',
+            'jabatans',
+            'shifts'
+        ));
     }
 }

@@ -3,63 +3,126 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cuti;
+use App\Models\Divisi;
 use App\Models\JenisCuti;
 use App\Models\Pegawai;
+use App\Models\Presensi;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class CutiController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
         $user = Auth::user();
-        $query = Cuti::with(['pegawai', 'jenisCuti']);
+        $isAdmin = $user->role && $user->role->isAdminPanelRole();
 
-        // Check Role
-        if (strtolower($user->role->role_name) == 'pegawai') {
+        $jenisCutiId = $request->input('jenis_cuti_id', '');
+        $status = $request->input('status', '');
+        $tanggalDari = $request->input('tanggal_dari', '');
+        $tanggalSampai = $request->input('tanggal_sampai', '');
+        $divisiId = $request->input('divisi_id', '');
+        $q = trim((string) $request->input('q', ''));
+
+        $jenisCutis = JenisCuti::orderBy('nama_jenis')->get();
+        $divisis = $isAdmin ? Divisi::where('status', true)->orderBy('nama_divisi')->get() : collect();
+
+        $query = Cuti::with(['pegawai.divisi', 'jenisCuti', 'approver'])->latest();
+
+        if (!$isAdmin) {
             $pegawai = Pegawai::where('user_id', $user->id)->first();
-            if ($pegawai) {
-                $query->where('pegawai_id', $pegawai->id);
-            } else {
-                return redirect()->back()->with('error', 'Data pegawai tidak ditemukan.');
+            if (!$pegawai) {
+                $cutis = collect();
+                return view('cuti.index', compact(
+                    'cutis',
+                    'isAdmin',
+                    'jenisCutis',
+                    'divisis',
+                    'jenisCutiId',
+                    'status',
+                    'tanggalDari',
+                    'tanggalSampai',
+                    'divisiId',
+                    'q'
+                ));
             }
+            $query->where('pegawai_id', $pegawai->id);
+        } elseif ($divisiId !== '') {
+            $query->whereHas('pegawai', fn ($sub) => $sub->where('divisi_id', $divisiId));
         }
 
-        if ($request->filled('tanggal')) {
-            $query->whereDate('tanggal_mulai', $request->tanggal);
+        if ($jenisCutiId !== '') {
+            $query->where('jenis_cuti_id', $jenisCutiId);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if ($status !== '') {
+            $query->where('status', $status);
         }
 
-        $cutis = $query->latest()->get();
+        if ($tanggalDari !== '') {
+            $query->whereDate('tanggal_selesai', '>=', $tanggalDari);
+        }
 
-        return view('cuti.index', compact('cutis'));
+        if ($tanggalSampai !== '') {
+            $query->whereDate('tanggal_mulai', '<=', $tanggalSampai);
+        }
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q, $isAdmin) {
+                $sub->where('keterangan', 'like', "%{$q}%");
+                if ($isAdmin) {
+                    $sub->orWhereHas('pegawai', function ($p) use ($q) {
+                        $p->where('nama_lengkap', 'like', "%{$q}%")
+                            ->orWhere('nip', 'like', "%{$q}%");
+                    });
+                }
+            });
+        }
+
+        $cutis = $query->get();
+
+        return view('cuti.index', compact(
+            'cutis',
+            'isAdmin',
+            'jenisCutis',
+            'divisis',
+            'jenisCutiId',
+            'status',
+            'tanggalDari',
+            'tanggalSampai',
+            'divisiId',
+            'q'
+        ));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        $jenisCutis = JenisCuti::all();
-        $user = Auth::user();
-        $pegawai = Pegawai::where('user_id', $user->id)->first();
+        if (strtolower(Auth::user()->role->role_name ?? '') !== 'pegawai') {
+            return redirect()
+                ->route('admin.cuti.index')
+                ->with('error', 'Hanya pegawai yang dapat mengajukan cuti.');
+        }
+
+        $jenisCutis = JenisCuti::orderBy('nama_jenis')->get();
+        $pegawai = Pegawai::where('user_id', Auth::id())->first();
+
+        if (!$pegawai) {
+            return redirect()->route('cuti.index')->with('error', 'Data pegawai tidak ditemukan.');
+        }
 
         return view('cuti.create', compact('jenisCutis', 'pegawai'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
+        if (strtolower(Auth::user()->role->role_name ?? '') !== 'pegawai') {
+            return redirect()
+                ->route('admin.cuti.index')
+                ->with('error', 'Hanya pegawai yang dapat mengajukan cuti.');
+        }
+
         $user = Auth::user();
         $pegawai = Pegawai::where('user_id', $user->id)->first();
 
@@ -76,13 +139,21 @@ class CutiController extends Controller
 
         $start = Carbon::parse($request->tanggal_mulai);
         $end = Carbon::parse($request->tanggal_selesai);
-        $days = $start->diffInDays($end) + 1; // Inclusive
+        $days = $start->diffInDays($end) + 1;
 
-        // Check Quota if "Cuti Tahunan" or logic specific?
-        // Usually we check if $pegawai->sisa_cuti >= $days if it consumes quota.
-        // Let's assume all cutis consume quota for now or check JenisCuti logic usually.
-        // For MVP, if it consumes quota (e.g. not 'Sakit' or 'Unpaid'), check balance.
-        // Let's check generally if sisa_cuti enough.
+        // Cek bentrok tanggal dengan pengajuan cuti yang masih Menunggu atau Disetujui
+        $hasOverlap = Cuti::where('pegawai_id', $pegawai->id)
+            ->whereIn('status', ['Menunggu', 'Disetujui'])
+            ->whereDate('tanggal_mulai', '<=', $end->format('Y-m-d'))
+            ->whereDate('tanggal_selesai', '>=', $start->format('Y-m-d'))
+            ->exists();
+
+        if ($hasOverlap) {
+            return redirect()
+                ->back()
+                ->with('error', 'Rentang tanggal cuti bertabrakan dengan pengajuan cuti Anda yang sudah ada (Menunggu/Disetujui).')
+                ->withInput();
+        }
 
         if ($pegawai->sisa_cuti < $days) {
             return redirect()->back()->with('error', 'Sisa cuti tidak mencukupi (Sisa: ' . $pegawai->sisa_cuti . ' hari, Pengajuan: ' . $days . ' hari).')->withInput();
@@ -101,7 +172,6 @@ class CutiController extends Controller
         return redirect()->route('cuti.index')->with('success', 'Pengajuan cuti berhasil dikirim.');
     }
 
-    // Admin Actions
     public function approve(Request $request, $id)
     {
         $cuti = Cuti::findOrFail($id);
@@ -114,17 +184,32 @@ class CutiController extends Controller
         try {
             $pegawai = Pegawai::findOrFail($cuti->pegawai_id);
 
-            // Deduct quota
             if ($pegawai->sisa_cuti >= $cuti->lama_hari) {
                 $pegawai->decrement('sisa_cuti', $cuti->lama_hari);
             } else {
-                throw new \Exception("Sisa cuti pegawai tidak mencukupi saat proses approval.");
+                throw new \Exception('Sisa cuti pegawai tidak mencukupi saat proses approval.');
             }
 
             $cuti->update([
                 'status' => 'Disetujui',
-                'approved_by' => Auth::id()
+                'approved_by' => Auth::id(),
             ]);
+
+            $cursor = Carbon::parse($cuti->tanggal_mulai);
+            $end = Carbon::parse($cuti->tanggal_selesai);
+            while ($cursor->lte($end)) {
+                Presensi::updateOrCreate(
+                    [
+                        'pegawai_id' => $cuti->pegawai_id,
+                        'tanggal' => $cursor->format('Y-m-d'),
+                    ],
+                    [
+                        'status' => 'Cuti',
+                        'keterangan' => $cuti->keterangan,
+                    ]
+                );
+                $cursor->addDay();
+            }
 
             DB::commit();
             return redirect()->back()->with('success', 'Cuti disetujui dan kuota dikurangi.');
@@ -143,18 +228,23 @@ class CutiController extends Controller
 
         $cuti->update([
             'status' => 'Ditolak',
-            'catatan_approval' => $request->catatan_approval,
-            'approved_by' => Auth::id()
+            'catatan_approval' => $request->input('catatan_approval', 'Ditolak oleh admin'),
+            'approved_by' => Auth::id(),
         ]);
+
         return redirect()->back()->with('success', 'Cuti ditolak.');
     }
 
     public function destroy($id)
     {
         $cuti = Cuti::findOrFail($id);
-
         $user = Auth::user();
-        if (strtolower($user->role->role_name) == 'pegawai') {
+
+        if (!$user->role || !$user->role->isAdminPanelRole()) {
+            $pegawai = Pegawai::where('user_id', $user->id)->first();
+            if (!$pegawai || $cuti->pegawai_id !== $pegawai->id) {
+                abort(403, 'Anda tidak berhak menghapus data cuti ini.');
+            }
             if ($cuti->status != 'Menunggu') {
                 return redirect()->back()->with('error', 'Tidak dapat menghapus data yang sudah diproses.');
             }

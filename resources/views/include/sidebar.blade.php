@@ -223,51 +223,52 @@
                 {{-- TRANSAKSI / ACTIVITY --}}
                 <li class="nav-header">AKTIVITAS</li>
 
-                <li class="nav-item">
-                    <a href="{{ route('presensi.create') }}"
-                        class="nav-link {{ request()->is('presensi/create') ? 'active' : '' }}">
-                        <i class="nav-icon fas fa-fingerprint"></i>
-                        <p>Absensi Harian</p>
-                    </a>
-                </li>
+                @if (!Auth::user()->role->isAdminPanelRole())
+                    <li class="nav-item">
+                        <a href="{{ route('presensi.create') }}"
+                            class="nav-link {{ request()->routeIs('presensi.create') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-fingerprint"></i>
+                            <p>Absensi Harian</p>
+                        </a>
+                    </li>
+                @endif
 
                 @if (strtolower(Auth::user()->role->role_name) != 'pegawai')
                     <li class="nav-item">
                         <a href="{{ route('presensi.index') }}"
-                            class="nav-link {{ request()->is('presensi') ? 'active' : '' }}">
+                            class="nav-link {{ request()->routeIs('presensi.index') ? 'active' : '' }}">
                             <i class="nav-icon fas fa-clipboard-list"></i>
                             <p>Data Presensi (Log)</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('presensi.summary') }}"
+                            class="nav-link {{ request()->routeIs('presensi.summary') ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-file-alt"></i>
+                            <p>Rekap Absensi</p>
                         </a>
                     </li>
                 @endif
 
                 <li class="nav-item">
-                    <a href="{{ route('presensi.summary') }}"
-                        class="nav-link {{ request()->is('presensi/summary') ? 'active' : '' }}">
-                        <i class="nav-icon fas fa-file-alt"></i>
-                        <p>Rekap Absensi</p>
-                    </a>
-                </li>
-
-                <li class="nav-item">
-                    <a href="{{ route('pengajuan-izin.index') }}"
-                        class="nav-link {{ request()->is('pengajuan-izin*') ? 'active' : '' }}">
+                    <a href="{{ Auth::user()->role->isAdminPanelRole() ? route('admin.pengajuan-izin.index') : route('pengajuan-izin.index') }}"
+                        class="nav-link {{ request()->routeIs('pengajuan-izin.*', 'admin.pengajuan-izin.*') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-envelope-open-text"></i>
                         <p>Pengajuan Izin/Sakit</p>
                     </a>
                 </li>
 
                 <li class="nav-item">
-                    <a href="{{ route('lembur.index') }}"
-                        class="nav-link {{ request()->is('lembur*') ? 'active' : '' }}">
+                    <a href="{{ Auth::user()->role->isAdminPanelRole() ? route('admin.lembur.index') : route('lembur.index') }}"
+                        class="nav-link {{ request()->routeIs('lembur.*', 'admin.lembur.*') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-clock"></i>
                         <p>Data Lembur</p>
                     </a>
                 </li>
 
                 <li class="nav-item">
-                    <a href="{{ route('cuti.index') }}"
-                        class="nav-link {{ request()->is('cuti*') ? 'active' : '' }}">
+                    <a href="{{ Auth::user()->role->isAdminPanelRole() ? route('admin.cuti.index') : route('cuti.index') }}"
+                        class="nav-link {{ request()->routeIs('cuti.*', 'admin.cuti.*') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-calendar-minus"></i>
                         <p>Manajemen Cuti</p>
                     </a>
@@ -281,10 +282,10 @@
                     </a>
                 </li>
 
-                @if (in_array(strtolower(Auth::user()->role->role_name), ['super admin', 'admin']))
+                @if (Auth::user()->role->isAdminPanelRole())
                     <li class="nav-item">
                         <a href="{{ route('payroll.index') }}"
-                            class="nav-link {{ request()->is('payroll') || request()->is('payroll/*') ? 'active' : '' }}">
+                            class="nav-link {{ request()->routeIs('payroll.index', 'payroll.create-period', 'payroll.show-period', 'payroll.show') ? 'active' : '' }}">
                             <i class="nav-icon fas fa-money-bill-wave"></i>
                             <p>Payroll / Penggajian</p>
                         </a>
@@ -292,7 +293,7 @@
 
                     <li class="nav-item">
                         <a href="{{ route('recruitment.admin.index') }}"
-                            class="nav-link {{ request()->is('recruitment/candidates*') ? 'active' : '' }}">
+                            class="nav-link {{ request()->routeIs('recruitment.admin.*') ? 'active' : '' }}">
                             <i class="nav-icon fas fa-user-plus"></i>
                             <p>Rekrutmen (Pelamar)</p>
                         </a>
@@ -300,7 +301,7 @@
 
                     <li class="nav-item">
                         <a href="{{ route('lowongan.index') }}"
-                            class="nav-link {{ request()->is('lowongan*') ? 'active' : '' }}">
+                            class="nav-link {{ request()->routeIs('lowongan.*') ? 'active' : '' }}">
                             <i class="nav-icon fas fa-briefcase"></i>
                             <p>Manajemen Lowongan</p>
                         </a>
@@ -308,7 +309,7 @@
                 @else
                     <li class="nav-item">
                         <a href="{{ route('payroll.user-index') }}"
-                            class="nav-link {{ request()->is('my-payroll*') ? 'active' : '' }}">
+                            class="nav-link {{ request()->routeIs('payroll.user-index', 'payroll.user-show') ? 'active' : '' }}">
                             <i class="nav-icon fas fa-money-check-alt"></i>
                             <p>Slip Gaji Saya</p>
                         </a>

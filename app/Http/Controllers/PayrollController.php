@@ -84,10 +84,7 @@ class PayrollController extends Controller
 
                 $totalJamLembur = 0;
                 foreach ($lemburs as $l) {
-                    if ($l->jam_mulai && $l->jam_selesai) {
-                        $durasi = $l->jam_selesai->diffInHours($l->jam_mulai);
-                        $totalJamLembur += $durasi;
-                    }
+                    $totalJamLembur += $l->durationHoursFloat();
                 }
 
                 $hourlyRate = $gajiPerHari > 0 ? ($gajiPerHari / 8) : 0;

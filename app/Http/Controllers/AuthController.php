@@ -61,11 +61,15 @@ class AuthController extends Controller
 
             $request->session()->regenerate();
 
-            if ($user->role && in_array($user->role->role_name, ['Super Admin', 'Admin'])) {
+            if ($user->role && $user->role->isAdminPanelRole()) {
                 return redirect()->route('admin.dashboard')->with('success', 'Login Berhasil');
             }
 
-            return redirect()->intended('dashboard')->with('success', 'Login Berhasil');
+            if ($user->role && strtolower(trim($user->role->role_name)) === 'pegawai') {
+                return redirect()->route('dashboard')->with('success', 'Login Berhasil');
+            }
+
+            return redirect()->intended(route('dashboard'))->with('success', 'Login Berhasil');
         }
 
         return back()->withErrors([

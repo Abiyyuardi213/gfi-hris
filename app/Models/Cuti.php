@@ -50,4 +50,9 @@ class Cuti extends Model
     {
         return $this->belongsTo(JenisCuti::class);
     }
+
+    public function approver()
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
 }

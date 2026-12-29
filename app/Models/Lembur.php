@@ -45,4 +45,49 @@ class Lembur extends Model
     {
         return $this->belongsTo(Pegawai::class);
     }
+
+    public function calculateDurationMinutes(): int
+    {
+        if (!$this->jam_mulai || !$this->jam_selesai) {
+            return 0;
+        }
+
+        $startTime = $this->jam_mulai->format('H:i:s');
+        $endTime = $this->jam_selesai->format('H:i:s');
+
+        $start = \Carbon\Carbon::parse("2000-01-01 {$startTime}");
+        $end = \Carbon\Carbon::parse("2000-01-01 {$endTime}");
+
+        if ($end->lt($start)) {
+            $end->addDay();
+        }
+
+        return max(0, (int) round(($end->timestamp - $start->timestamp) / 60));
+    }
+
+    public function durationHoursFloat(): float
+    {
+        return round($this->calculateDurationMinutes() / 60, 2);
+    }
+
+    public function formatDurationLabel(): string
+    {
+        $minutes = $this->calculateDurationMinutes();
+        if ($minutes <= 0) {
+            return '-';
+        }
+
+        $hours = intdiv($minutes, 60);
+        $remaining = $minutes % 60;
+
+        if ($hours > 0 && $remaining > 0) {
+            return "{$hours} Jam {$remaining} Menit";
+        }
+
+        if ($hours > 0) {
+            return "{$hours} Jam";
+        }
+
+        return "{$remaining} Menit";
+    }
 }
